@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rooms — TalkToMe</title>
+    <title>Room Entrance — TalkToMe</title>
   <style>
     :root {
       --bg: #05070b;
@@ -37,7 +37,27 @@
       border-radius: var(--radius);
     }
 
-    h1 {
+    h1.page-title {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      width: min(100% - 240px, 320px);
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      h1.page-title {
+        top: 64px;
+        width: calc(100% - 32px);
+        font-size: 1.25rem;
+      }
+    }
+
+    h2.panel-title {
       margin: 0 0 20px;
       font-size: 1.35rem;
       font-weight: 700;
@@ -185,11 +205,41 @@
     dialog button:hover {
       filter: brightness(1.12);
     }
+
+    #create-room {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      padding: 10px 14px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #create-room:hover {
+      filter: brightness(1.12);
+    }
+
+    #room-create label + input {
+      margin-bottom: 16px;
+    }
+
+    dialog p {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
+  <h1 class="page-title">Room Entrance</h1>
+  <button type="button" id="create-room">Create Room</button>
   <section>
-    <h1>Rooms</h1>
+    <h2 class="panel-title">Rooms</h2>
     <table>
       <thead>
         <tr>
@@ -207,6 +257,23 @@
       <label for="room-password">Password</label>
       <input id="room-password" name="password" type="password" autocomplete="current-password" required>
       <button type="submit">Continue</button>
+    </form>
+  </dialog>
+  <dialog id="room-create">
+    <form method="dialog" id="room-create-form">
+      <h2>Create New Room</h2>
+      <label for="create-room-name">Room name</label>
+      <input id="create-room-name" name="roomName" type="text" maxlength="10" required autocomplete="off">
+      <label for="create-room-password">Password</label>
+      <input
+        id="create-room-password"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
+        required>
+      <p>At least 8 characters, with uppercase, lowercase, a number, and a symbol.</p>
+      <button type="submit">Create</button>
     </form>
   </dialog>
   <script>
@@ -229,6 +296,13 @@
     const roomEntry = document.getElementById("room-entry");
     const roomEntryTitle = document.getElementById("room-entry-title");
     const roomPassword = document.getElementById("room-password");
+    const roomCreate = document.getElementById("room-create");
+    const createRoomButton = document.getElementById("create-room");
+    const createRoomForm = document.getElementById("room-create-form");
+    const createRoomName = document.getElementById("create-room-name");
+    const createRoomPassword = document.getElementById("create-room-password");
+    const nameLimit = 10;
+    const passwordRule = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
     function selectRoom(selected) {
       for (const row of body.querySelectorAll("tr")) {
@@ -252,7 +326,45 @@
       }
     });
 
-    for (const room of rooms) {
+    roomCreate.addEventListener("click", (event) => {
+      if (event.target === roomCreate) {
+        roomCreate.close();
+      }
+    });
+
+    createRoomButton.addEventListener("click", () => {
+      createRoomForm.reset();
+      createRoomPassword.setCustomValidity("");
+      roomCreate.showModal();
+      createRoomName.focus();
+    });
+
+    createRoomName.addEventListener("input", () => {
+      if (createRoomName.value.length > nameLimit) {
+        createRoomName.value = createRoomName.value.slice(0, nameLimit);
+      }
+    });
+
+    createRoomPassword.addEventListener("input", () => {
+      const value = createRoomPassword.value;
+      createRoomPassword.setCustomValidity(
+        value === "" || passwordRule.test(value)
+          ? ""
+          : "Use at least 8 characters, with uppercase, lowercase, a number, and a symbol."
+      );
+    });
+
+    createRoomForm.addEventListener("submit", (event) => {
+      const name = createRoomName.value.trim();
+      if (name.length === 0 || name.length > nameLimit || !passwordRule.test(createRoomPassword.value)) {
+        event.preventDefault();
+        return;
+      }
+
+      addRoom({ name: name, created: new Date(), users: 1 });
+    });
+
+    function addRoom(room) {
       const row = document.createElement("tr");
       row.tabIndex = 0;
       row.setAttribute("role", "button");
@@ -278,6 +390,10 @@
 
       row.append(nameCell, createdCell, usersCell);
       body.append(row);
+    }
+
+    for (const room of rooms) {
+      addRoom(room);
     }
   </script>
 </body>

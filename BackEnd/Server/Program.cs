@@ -1,3 +1,5 @@
+using Microsoft.Extensions.FileProviders;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -15,6 +17,23 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+var frontendPath = Path.GetFullPath(
+    Path.Combine(app.Environment.ContentRootPath, "..", "..", "FrontEnd"));
+var frontendFiles = new PhysicalFileProvider(frontendPath);
+
+var defaultFiles = new DefaultFilesOptions
+{
+    FileProvider = frontendFiles
+};
+defaultFiles.DefaultFileNames.Clear();
+defaultFiles.DefaultFileNames.Add("reg.html");
+
+app.UseDefaultFiles(defaultFiles);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = frontendFiles
+});
 
 app.UseAuthorization();
 

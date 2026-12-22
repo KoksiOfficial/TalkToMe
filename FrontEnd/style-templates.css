@@ -100,7 +100,27 @@ section.template-panel {
   border-radius: var(--radius);
 }
 
-section.template-panel h1 {
+h1.template-page-title {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: min(100% - 240px, 320px);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  h1.template-page-title {
+    top: 64px;
+    width: calc(100% - 32px);
+    font-size: 1.25rem;
+  }
+}
+
+section.template-panel h2 {
   margin: 0 0 20px;
   font-size: 1.35rem;
   font-weight: 700;
@@ -242,5 +262,34 @@ dialog.template-modal button {
 }
 
 dialog.template-modal button:hover {
+  filter: brightness(1.12);
+}
+
+dialog.template-modal label + input:not(:last-of-type) {
+  margin-bottom: 16px;
+}
+
+dialog.template-modal p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Corner action */
+button.template-corner {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.template-corner:hover {
   filter: brightness(1.12);
 }

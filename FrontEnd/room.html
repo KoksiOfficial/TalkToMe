@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night watch — TalkToMe</title>
+  <style>
+    :root {
+      --bg: #05070b;
+      --surface: #1e2c40;
+      --row: #121c2b;
+      --selected: #16365c;
+      --field: #000000;
+      --text: #ffffff;
+      --muted: #d5deea;
+      --line: #9aafc6;
+      --accent: #4da3ff;
+      --accent-text: #041018;
+      --danger: #e23b3b;
+      --chip: #d7e0ea;
+      --radius: 4px;
+      --font: "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      display: grid;
+      grid-template-rows: 56px 1fr;
+      width: 100%;
+      height: 100vh;
+    }
+
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 12px;
+      background: var(--surface);
+      border-bottom: 2px solid var(--line);
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    #exit-room {
+      justify-self: end;
+      padding: 8px 14px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #exit-room:hover,
+    .accent-btn:hover,
+    .icon-btn:hover,
+    .tab:hover,
+    .video-btn:hover,
+    .leave-btn:hover,
+    .send-btn:hover,
+    .attach-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 8px;
+      min-height: 0;
+      padding: 8px;
+    }
+
+    .main.has-video {
+      grid-template-columns: 340px minmax(0, 1fr) 380px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 8px;
+      border-bottom: 2px solid var(--line);
+    }
+
+    .tab {
+      padding: 8px 10px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--row);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab.is-active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .info-body,
+    .dashboard-body,
+    .chat-messages {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .info-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .user-count {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    .user-list {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .user-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding: 8px;
+      background: var(--row);
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .user-row:hover,
+    .user-row:focus-visible {
+      border-color: var(--line);
+    }
+
+    .user-row.is-selected {
+      background: var(--selected);
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .user-name {
+      overflow: hidden;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-row,
+    .self-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-slot,
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 2px;
+    }
+
+    .icon-slot {
+      background: var(--chip);
+      color: #1a2430;
+    }
+
+    .icon-slot.is-off,
+    .icon-btn.is-off {
+      color: #6b7785;
+    }
+
+    .icon-slot.is-self-muted,
+    .icon-btn.is-self-muted {
+      color: #000000;
+      background: var(--chip);
+    }
+
+    .icon-slot.is-muted-by-you,
+    .icon-btn.is-muted-by-you {
+      color: var(--danger);
+    }
+
+    .icon-slot svg,
+    .icon-btn svg,
+    .attach-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 2px solid var(--line);
+    }
+
+    .user-info h2,
+    .chat-panel h2,
+    .dashboard-body h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      border: 2px solid var(--line);
+      background: var(--field);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .accent-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .accent-btn.is-live {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .dashboard-body {
+      display: none;
+      flex: 1;
+      padding: 10px;
+    }
+
+    .info-panel.show-dashboard .info-body {
+      display: none;
+    }
+
+    .info-panel.show-dashboard .dashboard-body {
+      display: block;
+    }
+
+    .metric-group {
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--row);
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .metric-group h3 {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.85rem;
+    }
+
+    .metric span:first-child {
+      color: var(--muted);
+    }
+
+    .metric span:last-child {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .video-panel {
+      display: none;
+      position: relative;
+      background: #000000;
+    }
+
+    .main.has-video .video-panel {
+      display: flex;
+    }
+
+    .video-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #070b12;
+    }
+
+    .feed {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #070b12;
+    }
+
+    .feed[hidden] {
+      display: none;
+    }
+
+    .feed.is-pip {
+      inset: auto 12px 12px auto;
+      width: 280px;
+      height: 168px;
+      border: 2px solid var(--line);
+      z-index: 2;
+    }
+
+    .feed.is-pip.is-pip-raised {
+      bottom: 192px;
+    }
+
+    .video-label {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 1;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      background: #05070b;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .feed-screen {
+      display: grid;
+      flex: 1;
+      place-items: center;
+      color: var(--muted);
+    }
+
+    .video-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border-top: 2px solid var(--line);
+    }
+
+    .video-controls label {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .video-controls input[type="range"] {
+      width: 120px;
+      accent-color: var(--accent);
+    }
+
+    .video-btn,
+    .leave-btn {
+      padding: 4px 8px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--row);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .leave-btn {
+      margin-left: auto;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .chat-panel h2 {
+      padding: 10px 12px 0;
+      text-align: center;
+    }
+
+    .chat-messages {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+
+    .message {
+      padding: 8px 10px;
+      background: var(--row);
+      border-radius: var(--radius);
+    }
+
+    .message.is-own {
+      background: var(--selected);
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .message-text {
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .message.is-pending .message-text,
+    .message.is-pending .message-meta {
+      color: #8b97a8;
+    }
+
+    .message.is-own:not(.is-pending) .message-text {
+      color: #ffffff;
+    }
+
+    .chat-input {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 6px;
+      padding: 8px;
+      border-top: 2px solid var(--line);
+    }
+
+    .attach-btn,
+    .send-btn {
+      height: 40px;
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+
+    .attach-btn {
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--line);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    .chat-input input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    .chat-input input:focus,
+    .settings input:focus,
+    dialog input:focus,
+    dialog select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .send-btn {
+      padding: 0 14px;
+      border: 2px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .popup-menu {
+      position: fixed;
+      z-index: 20;
+      display: none;
+      min-width: 120px;
+      padding: 4px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .popup-menu.is-open {
+      display: block;
+    }
+
+    .popup-menu button {
+      width: 100%;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .popup-menu button:hover {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    dialog {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    dialog::backdrop {
+      background: rgba(5, 7, 11, 0.72);
+    }
+
+    dialog form,
+    .settings {
+      width: 380px;
+      margin: 0;
+      padding: 20px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    dialog h2,
+    .settings h2 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    dialog label {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    dialog input,
+    dialog select,
+    .settings input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    dialog label + input,
+    dialog label + select,
+    dialog .field {
+      margin-bottom: 12px;
+    }
+
+    dialog .range-value {
+      display: flex;
+      justify-content: space-between;
+      margin: -6px 0 12px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    dialog input[type="range"] {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      accent-color: var(--accent);
+    }
+
+    dialog button[type="submit"] {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .settings-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      place-items: start center;
+      padding-top: 18vh;
+      background: rgba(5, 7, 11, 0.72);
+    }
+
+    .settings-wrap.is-open {
+      display: grid;
+    }
+
+    .settings {
+      width: 560px;
+      padding: 12px;
+    }
+
+    .settings h2 {
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .settings-list {
+      max-height: 280px;
+      margin: 10px 0 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+    }
+
+    .settings-list button {
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .settings-list button:hover,
+    .settings-list button.is-active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <span></span>
+      <h1 class="page-title">Night watch</h1>
+      <button type="button" id="exit-room">Exit</button>
+    </header>
+
+    <main class="main" id="main">
+      <section class="panel info-panel" id="info-panel">
+        <div class="tabs">
+          <button type="button" class="tab is-active" id="tab-users">Users</button>
+          <button type="button" class="tab" id="tab-dashboard">Dashboard</button>
+        </div>
+
+        <div class="info-body">
+          <p class="user-count" id="user-count">4 users in the room</p>
+          <ul class="user-list" id="user-list"></ul>
+
+          <div class="user-info">
+            <h2 id="self-name">Kovalchuk</h2>
+            <div class="self-controls">
+              <button type="button" class="icon-btn" id="self-mute" title="Mute" aria-label="Mute"></button>
+              <button type="button" class="icon-btn" id="self-camera" title="Camera" aria-label="Camera"></button>
+              <button type="button" class="icon-btn" id="self-mic" title="Microphone" aria-label="Microphone"></button>
+            </div>
+            <button type="button" class="accent-btn" id="broadcast-toggle">Start broadcast</button>
+          </div>
+        </div>
+
+        <div class="dashboard-body" id="dashboard-body">
+          <div class="metric-group">
+            <h3>Signaling (server)</h3>
+            <div class="metric"><span>Connection state</span><span id="sig-state">connected</span></div>
+            <div class="metric"><span>Outgoing</span><span id="sig-out">1.8 MB</span></div>
+            <div class="metric"><span>Incoming</span><span id="sig-in">2.4 MB</span></div>
+            <div class="metric"><span>Ping</span><span id="sig-ping">46 ms</span></div>
+            <div class="metric"><span>Jitter</span><span id="sig-jitter">8 ms</span></div>
+            <div class="metric"><span>Packet loss</span><span id="sig-loss">0.2%</span></div>
+          </div>
+          <div class="metric-group">
+            <h3 id="media-title">Media (WebRTC, to Mira)</h3>
+            <div class="metric"><span>Connection state</span><span id="media-state">connected</span></div>
+            <div class="metric"><span>ICE state</span><span id="media-ice">completed</span></div>
+            <div class="metric"><span>Path</span><span id="media-path">direct</span></div>
+            <div class="metric"><span>Outgoing</span><span id="media-out">18.6 MB</span></div>
+            <div class="metric"><span>Incoming</span><span id="media-in">42.1 MB</span></div>
+            <div class="metric"><span>Ping</span><span id="media-ping">62 ms</span></div>
+            <div class="metric"><span>Jitter</span><span id="media-jitter">11 ms</span></div>
+            <div class="metric"><span>Packet loss</span><span id="media-loss">0.8%</span></div>
+            <div class="metric"><span>Outgoing bitrate</span><span id="media-br-out">420 kbps</span></div>
+            <div class="metric"><span>Incoming bitrate</span><span id="media-br-in">980 kbps</span></div>
+            <div class="metric"><span>Outgoing frame rate</span><span id="media-fps-out">24 fps</span></div>
+            <div class="metric"><span>Incoming frame rate</span><span id="media-fps-in">28 fps</span></div>
+            <div class="metric"><span>Outgoing resolution</span><span id="media-res-out">640×360</span></div>
+            <div class="metric"><span>Incoming resolution</span><span id="media-res-in">1280×720</span></div>
+            <div class="metric"><span>Video freeze count</span><span id="media-freeze-count">2</span></div>
+            <div class="metric"><span>Video freeze duration</span><span id="media-freeze-ms">740 ms</span></div>
+            <div class="metric"><span>Audio concealment events</span><span id="media-conceal">5</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel video-panel" id="video-panel">
+        <div class="video-stage" id="video-stage">
+          <article class="feed" id="feed-in-broadcast" hidden>
+            <div class="video-label" id="in-broadcast-label">Incoming broadcast</div>
+            <div class="feed-screen">Incoming broadcast</div>
+            <div class="video-controls">
+              <label for="in-broadcast-volume">Volume</label>
+              <input id="in-broadcast-volume" type="range" min="0" max="100" value="70">
+              <button type="button" class="video-btn" data-extend="feed-in-broadcast">Extend</button>
+              <button type="button" class="leave-btn" id="leave-in-broadcast">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-out-broadcast" hidden>
+            <div class="video-label">You · broadcast</div>
+            <div class="feed-screen">Outgoing broadcast</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" id="out-broadcast-volume">Unmute</button>
+              <button type="button" class="video-btn" data-extend="feed-out-broadcast">Extend</button>
+              <button type="button" class="leave-btn" id="leave-out-broadcast">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-in-camera" hidden>
+            <div class="video-label" id="in-camera-label">Incoming camera</div>
+            <div class="feed-screen">Incoming camera</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" data-extend="feed-in-camera">Extend</button>
+              <button type="button" class="leave-btn" id="leave-in-camera">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-out-camera" hidden>
+            <div class="video-label">You · camera</div>
+            <div class="feed-screen">Outgoing camera</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" data-extend="feed-out-camera">Extend</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel chat-panel">
+        <h2>Chat</h2>
+        <div class="chat-messages" id="chat-messages">
+          <article class="message">
+            <div class="message-meta"><span>Mira</span><span>16:02</span></div>
+            <p class="message-text">Can you hear me? The last hop is dropping frames.</p>
+          </article>
+          <article class="message">
+            <div class="message-meta"><span>Ren</span><span>16:03</span></div>
+            <p class="message-text">Chat is fine on my side. Video is the weak path.</p>
+          </article>
+          <article class="message is-own">
+            <div class="message-meta"><span>Kovalchuk</span><span>16:04 · sent</span></div>
+            <p class="message-text">Opening the dashboard. Signaling ping looks stable.</p>
+          </article>
+          <article class="message is-own is-pending">
+            <div class="message-meta"><span>Kovalchuk</span><span>16:05 · not sent</span></div>
+            <p class="message-text">Trying a lower broadcast bitrate.</p>
+          </article>
+        </div>
+        <form class="chat-input" id="chat-form">
+          <button type="button" class="attach-btn" id="attach-file" title="Attach file" aria-label="Attach file"></button>
+          <input id="file-input" type="file" hidden>
+          <input id="chat-text" type="text" maxlength="500" placeholder="Message" autocomplete="off">
+          <button type="submit" class="send-btn">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="popup-menu" id="user-menu">
+    <button type="button" id="user-menu-action">Mute</button>
+  </div>
+
+  <dialog id="camera-dialog">
+    <form method="dialog" id="camera-form">
+      <h2>Turn on camera</h2>
+      <label for="camera-bitrate">Max bitrate</label>
+      <input id="camera-bitrate" type="range" min="150" max="2500" value="800">
+      <div class="range-value"><span>150 kbps</span><span id="camera-bitrate-value">800 kbps</span></div>
+      <label for="camera-fps">FPS</label>
+      <select id="camera-fps">
+        <option>15</option>
+        <option selected>30</option>
+        <option>60</option>
+      </select>
+      <label for="camera-resolution">Resolution</label>
+      <select id="camera-resolution">
+        <option>360p</option>
+        <option selected>720p</option>
+        <option>1080p</option>
+        <option>1440p</option>
+        <option>2160p</option>
+      </select>
+      <label for="camera-facing">Facing model</label>
+      <select id="camera-facing">
+        <option selected>User</option>
+        <option>Environment</option>
+      </select>
+      <button type="submit">Turn on</button>
+    </form>
+  </dialog>
+
+  <dialog id="broadcast-dialog">
+    <form method="dialog" id="broadcast-form">
+      <h2>Start broadcast</h2>
+      <label for="broadcast-bitrate">Max bitrate</label>
+      <input id="broadcast-bitrate" type="range" min="250" max="8000" value="1500">
+      <div class="range-value"><span>250 kbps</span><span id="broadcast-bitrate-value">1500 kbps</span></div>
+      <label for="broadcast-fps">FPS</label>
+      <select id="broadcast-fps">
+        <option>15</option>
+        <option selected>30</option>
+        <option>60</option>
+      </select>
+      <label for="broadcast-resolution">Resolution</label>
+      <select id="broadcast-resolution">
+        <option>360p</option>
+        <option>480p</option>
+        <option selected>720p</option>
+        <option>1080p</option>
+        <option>1440p</option>
+        <option>2160p</option>
+      </select>
+      <button type="submit">Start</button>
+    </form>
+  </dialog>
+
+  <div class="settings-wrap" id="settings-wrap">
+    <div class="settings" role="dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <input id="settings-input" type="text" placeholder="Type a command" autocomplete="off">
+      <p class="hint">Ctrl+Shift+P</p>
+      <ul class="settings-list" id="settings-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const icons = {
+      mute: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
+      unmute: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7.5a7 7 0 0 1 0 9"/></svg>',
+      cameraOn: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/></svg>',
+      cameraOff: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/><path d="M4 4l16 16"/></svg>',
+      micOn: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>',
+      micOff: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/><path d="M4 4l16 16"/></svg>',
+      shareOn: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>',
+      shareOff: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M4 4l16 16"/></svg>',
+      attach: '<svg viewBox="0 0 24 24"><path d="M8 12.5l6.5-6.5a3 3 0 0 1 4.2 4.2L10 19a4.5 4.5 0 0 1-6.4-6.4L13 3.3"/></svg>'
+    };
+
+    const users = [
+      { id: "you", name: "Kovalchuk", selfMuted: false, camera: false, mic: true, share: false, mutedByYou: false, broadcasting: false, you: true },
+      { id: "mira", name: "Mira", selfMuted: false, camera: true, mic: true, share: true, mutedByYou: false, broadcasting: true },
+      { id: "ren", name: "Ren", selfMuted: true, camera: false, mic: false, share: false, mutedByYou: false, broadcasting: false },
+      { id: "ash", name: "Ash", selfMuted: false, camera: true, mic: true, share: false, mutedByYou: true, broadcasting: false }
+    ];
+
+    const mediaByUser = {
+      you: { state: "new", ice: "new", path: "direct", out: "0.0 MB", inn: "0.0 MB", ping: "—", jitter: "—", loss: "—", brOut: "—", brIn: "—", fpsOut: "—", fpsIn: "—", resOut: "—", resIn: "—", freezeCount: "0", freezeMs: "0 ms", conceal: "0" },
+      mira: { state: "connected", ice: "completed", path: "direct", out: "18.6 MB", inn: "42.1 MB", ping: "62 ms", jitter: "11 ms", loss: "0.8%", brOut: "420 kbps", brIn: "980 kbps", fpsOut: "24 fps", fpsIn: "28 fps", resOut: "640×360", resIn: "1280×720", freezeCount: "2", freezeMs: "740 ms", conceal: "5" },
+      ren: { state: "disconnected", ice: "disconnected", path: "relay", out: "2.1 MB", inn: "1.4 MB", ping: "148 ms", jitter: "31 ms", loss: "4.8%", brOut: "48 kbps", brIn: "32 kbps", fpsOut: "0 fps", fpsIn: "0 fps", resOut: "—", resIn: "—", freezeCount: "6", freezeMs: "1820 ms", conceal: "14" },
+      ash: { state: "connected", ice: "connected", path: "direct", out: "9.0 MB", inn: "11.7 MB", ping: "61 ms", jitter: "11 ms", loss: "1.1%", brOut: "380 kbps", brIn: "510 kbps", fpsOut: "24 fps", fpsIn: "24 fps", resOut: "854×480", resIn: "854×480", freezeCount: "0", freezeMs: "0 ms", conceal: "1" }
+    };
+
+    const settingsOptions = [
+      "Mute / Unmute",
+      "Toggle microphone",
+      "Toggle camera",
+      "Toggle Broadcast",
+      "Change background",
+      "Leave the room"
+    ];
+
+    const backgrounds = ["#05070b", "#0b1220", "#101418"];
+
+    const main = document.getElementById("main");
+    const infoPanel = document.getElementById("info-panel");
+    const userList = document.getElementById("user-list");
+    const userMenu = document.getElementById("user-menu");
+    const userMenuAction = document.getElementById("user-menu-action");
+    const cameraDialog = document.getElementById("camera-dialog");
+    const broadcastDialog = document.getElementById("broadcast-dialog");
+    const settingsWrap = document.getElementById("settings-wrap");
+    const settingsInput = document.getElementById("settings-input");
+    const settingsList = document.getElementById("settings-list");
+    const broadcastToggle = document.getElementById("broadcast-toggle");
+    const fileInput = document.getElementById("file-input");
+
+    let selectedUserId = "mira";
+    let menuUserId = null;
+    let settingsIndex = 0;
+    let backgroundIndex = 0;
+    let outgoingMuted = true;
+
+    document.getElementById("attach-file").innerHTML = icons.attach;
+
+    function you() {
+      return users.find((user) => user.you);
+    }
+
+    function findUser(id) {
+      return users.find((user) => user.id === id);
+    }
+
+    function slot(html, className, title) {
+      return `<span class="icon-slot${className}" title="${title}">${html}</span>`;
+    }
+
+    function slotMarkup(user) {
+      const muteClass = user.selfMuted ? " is-self-muted" : "";
+      const muteTitle = user.selfMuted ? "Muted" : "Unmuted";
+      const youMuteClass = user.mutedByYou ? " is-muted-by-you" : "";
+      const parts = [
+        slot(user.selfMuted ? icons.mute : icons.unmute, muteClass, muteTitle),
+        slot(user.camera ? icons.cameraOn : icons.cameraOff, user.camera ? "" : " is-off", user.camera ? "Camera on" : "Camera off"),
+        slot(user.mic ? icons.micOn : icons.micOff, user.mic ? "" : " is-off", user.mic ? "Microphone on" : "Microphone off"),
+        slot(user.share ? icons.shareOn : icons.shareOff, user.share ? "" : " is-off", user.share ? "Screen sharing on" : "Screen sharing off")
+      ];
+      if (!user.you) {
+        parts.push(slot(user.mutedByYou ? icons.mute : icons.unmute, youMuteClass, user.mutedByYou ? "Muted by you" : "Not muted by you"));
+      }
+      return parts.join("");
+    }
+
+    function renderUsers() {
+      userList.innerHTML = "";
+      document.getElementById("user-count").textContent = users.length + " users in the room";
+      for (const user of users) {
+        const item = document.createElement("li");
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "user-row" + (user.id === selectedUserId ? " is-selected" : "");
+        row.dataset.userId = user.id;
+        row.innerHTML = `<span class="user-name">${user.name}${user.you ? " (you)" : ""}</span><span class="icon-row">${slotMarkup(user)}</span>`;
+        row.addEventListener("click", () => selectUser(user));
+        row.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          if (user.you) return;
+          openUserMenu(event, user);
+        });
+        item.append(row);
+        userList.append(item);
+      }
+      renderSelfControls();
+      renderDashboard();
+    }
+
+    function setIconButton(button, html, className, title) {
+      button.innerHTML = html;
+      button.className = "icon-btn" + className;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+    }
+
+    function renderSelfControls() {
+      const self = you();
+      setIconButton(
+        document.getElementById("self-mute"),
+        self.selfMuted ? icons.mute : icons.unmute,
+        self.selfMuted ? " is-self-muted" : "",
+        self.selfMuted ? "Unmute" : "Mute"
+      );
+      setIconButton(
+        document.getElementById("self-camera"),
+        self.camera ? icons.cameraOn : icons.cameraOff,
+        self.camera ? "" : " is-off",
+        self.camera ? "Turn camera off" : "Turn camera on"
+      );
+      setIconButton(
+        document.getElementById("self-mic"),
+        self.mic ? icons.micOn : icons.micOff,
+        self.mic ? "" : " is-off",
+        self.mic ? "Turn microphone off" : "Turn microphone on"
+      );
+      broadcastToggle.textContent = self.broadcasting ? "Stop broadcast" : "Start broadcast";
+      broadcastToggle.classList.toggle("is-live", self.broadcasting);
+    }
+
+    function renderDashboard() {
+      const user = findUser(selectedUserId) || users[1];
+      const media = mediaByUser[user.id];
+      document.getElementById("media-title").textContent = "Media (WebRTC, to " + user.name + ")";
+      document.getElementById("media-state").textContent = media.state;
+      document.getElementById("media-ice").textContent = media.ice;
+      document.getElementById("media-path").textContent = media.path;
+      document.getElementById("media-out").textContent = media.out;
+      document.getElementById("media-in").textContent = media.inn;
+      document.getElementById("media-ping").textContent = media.ping;
+      document.getElementById("media-jitter").textContent = media.jitter;
+      document.getElementById("media-loss").textContent = media.loss;
+      document.getElementById("media-br-out").textContent = media.brOut;
+      document.getElementById("media-br-in").textContent = media.brIn;
+      document.getElementById("media-fps-out").textContent = media.fpsOut;
+      document.getElementById("media-fps-in").textContent = media.fpsIn;
+      document.getElementById("media-res-out").textContent = media.resOut;
+      document.getElementById("media-res-in").textContent = media.resIn;
+      document.getElementById("media-freeze-count").textContent = media.freezeCount;
+      document.getElementById("media-freeze-ms").textContent = media.freezeMs;
+      document.getElementById("media-conceal").textContent = media.conceal;
+    }
+
+    function hideIncoming() {
+      document.getElementById("feed-in-broadcast").hidden = true;
+      document.getElementById("feed-in-camera").hidden = true;
+    }
+
+    function refreshVideo() {
+      const inBroadcast = document.getElementById("feed-in-broadcast");
+      const inCamera = document.getElementById("feed-in-camera");
+      const outBroadcast = document.getElementById("feed-out-broadcast");
+      const outCamera = document.getElementById("feed-out-camera");
+      const hasIncoming = !inBroadcast.hidden || !inCamera.hidden;
+      const hasOutgoing = !outBroadcast.hidden || !outCamera.hidden;
+      main.classList.toggle("has-video", hasIncoming || hasOutgoing);
+      outBroadcast.classList.toggle("is-pip", hasIncoming && !outBroadcast.hidden);
+      outCamera.classList.toggle("is-pip", (hasIncoming || !outBroadcast.hidden) && !outCamera.hidden);
+      outBroadcast.classList.remove("is-pip-raised");
+      outCamera.classList.toggle("is-pip-raised", outCamera.classList.contains("is-pip") && outBroadcast.classList.contains("is-pip"));
+    }
+
+    function selectUser(user) {
+      selectedUserId = user.id;
+      renderUsers();
+      if (user.you) return;
+      if (user.broadcasting) {
+        hideIncoming();
+        document.getElementById("feed-in-broadcast").hidden = false;
+        document.getElementById("in-broadcast-label").textContent = user.name + " · broadcast";
+        refreshVideo();
+      } else if (user.camera) {
+        hideIncoming();
+        document.getElementById("feed-in-camera").hidden = false;
+        document.getElementById("in-camera-label").textContent = user.name + " · camera";
+        refreshVideo();
+      }
+    }
+
+    function openUserMenu(event, user) {
+      menuUserId = user.id;
+      userMenuAction.textContent = user.mutedByYou ? "Unmute" : "Mute";
+      userMenu.style.left = event.clientX + "px";
+      userMenu.style.top = event.clientY + "px";
+      userMenu.classList.add("is-open");
+    }
+
+    function closeUserMenu() {
+      userMenu.classList.remove("is-open");
+      menuUserId = null;
+    }
+
+    function setInfoTab(tab) {
+      const usersTab = tab === "users";
+      document.getElementById("tab-users").classList.toggle("is-active", usersTab);
+      document.getElementById("tab-dashboard").classList.toggle("is-active", !usersTab);
+      infoPanel.classList.toggle("show-dashboard", !usersTab);
+    }
+
+    function visibleSettings() {
+      const query = settingsInput.value.trim().toLowerCase();
+      return settingsOptions.filter((option) => option.toLowerCase().includes(query));
+    }
+
+    function renderSettings() {
+      const options = visibleSettings();
+      if (settingsIndex >= options.length) settingsIndex = Math.max(0, options.length - 1);
+      settingsList.innerHTML = "";
+      options.forEach((option, index) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = option;
+        if (index === settingsIndex) button.classList.add("is-active");
+        button.addEventListener("click", () => runSetting(option));
+        item.append(button);
+        settingsList.append(item);
+      });
+    }
+
+    function openSettings() {
+      settingsWrap.classList.add("is-open");
+      settingsInput.value = "";
+      settingsIndex = 0;
+      renderSettings();
+      settingsInput.focus();
+    }
+
+    function closeSettings() {
+      settingsWrap.classList.remove("is-open");
+    }
+
+    function toggleSelfMute() {
+      const self = you();
+      self.selfMuted = !self.selfMuted;
+      if (self.selfMuted) self.mic = false;
+      renderUsers();
+    }
+
+    function toggleMic() {
+      const self = you();
+      self.mic = !self.mic;
+      if (self.mic) self.selfMuted = false;
+      renderUsers();
+    }
+
+    function requestCamera() {
+      const self = you();
+      if (self.camera) {
+        self.camera = false;
+        document.getElementById("feed-out-camera").hidden = true;
+        refreshVideo();
+        renderUsers();
+      } else {
+        cameraDialog.showModal();
+      }
+    }
+
+    function stopBroadcast() {
+      const self = you();
+      self.broadcasting = false;
+      self.share = false;
+      document.getElementById("feed-out-broadcast").hidden = true;
+      refreshVideo();
+      renderUsers();
+    }
+
+    function requestBroadcast() {
+      if (you().broadcasting) stopBroadcast();
+      else broadcastDialog.showModal();
+    }
+
+    function changeBackground() {
+      backgroundIndex = (backgroundIndex + 1) % backgrounds.length;
+      document.body.style.background = backgrounds[backgroundIndex];
+    }
+
+    function leaveRoom() {
+      window.location.href = "entry.html";
+    }
+
+    function runSetting(option) {
+      closeSettings();
+      if (option === "Mute / Unmute") toggleSelfMute();
+      else if (option === "Toggle microphone") toggleMic();
+      else if (option === "Toggle camera") requestCamera();
+      else if (option === "Toggle Broadcast") requestBroadcast();
+      else if (option === "Change background") changeBackground();
+      else if (option === "Leave the room") leaveRoom();
+    }
+
+    document.getElementById("tab-users").addEventListener("click", () => setInfoTab("users"));
+    document.getElementById("tab-dashboard").addEventListener("click", () => setInfoTab("dashboard"));
+    document.getElementById("exit-room").addEventListener("click", leaveRoom);
+    document.getElementById("self-mute").addEventListener("click", toggleSelfMute);
+    document.getElementById("self-mic").addEventListener("click", toggleMic);
+    document.getElementById("self-camera").addEventListener("click", requestCamera);
+    broadcastToggle.addEventListener("click", requestBroadcast);
+
+    document.getElementById("leave-in-broadcast").addEventListener("click", () => {
+      hideIncoming();
+      refreshVideo();
+    });
+    document.getElementById("leave-in-camera").addEventListener("click", () => {
+      hideIncoming();
+      refreshVideo();
+    });
+    document.getElementById("leave-out-broadcast").addEventListener("click", stopBroadcast);
+    document.getElementById("out-broadcast-volume").addEventListener("click", (event) => {
+      outgoingMuted = !outgoingMuted;
+      event.currentTarget.textContent = outgoingMuted ? "Unmute" : "Mute";
+    });
+
+    document.getElementById("video-stage").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-extend]");
+      if (!button) return;
+      const feed = document.getElementById(button.dataset.extend);
+      if (feed.requestFullscreen) feed.requestFullscreen();
+    });
+
+    document.getElementById("camera-form").addEventListener("submit", () => {
+      you().camera = true;
+      document.getElementById("feed-out-camera").hidden = false;
+      refreshVideo();
+      renderUsers();
+    });
+
+    document.getElementById("broadcast-form").addEventListener("submit", () => {
+      const self = you();
+      self.broadcasting = true;
+      self.share = true;
+      document.getElementById("feed-out-broadcast").hidden = false;
+      refreshVideo();
+      renderUsers();
+    });
+
+    document.getElementById("camera-bitrate").addEventListener("input", (event) => {
+      document.getElementById("camera-bitrate-value").textContent = event.target.value + " kbps";
+    });
+    document.getElementById("broadcast-bitrate").addEventListener("input", (event) => {
+      document.getElementById("broadcast-bitrate-value").textContent = event.target.value + " kbps";
+    });
+
+    document.getElementById("attach-file").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const name = fileInput.files[0] ? fileInput.files[0].name : "";
+      const input = document.getElementById("chat-text");
+      if (name && input.value.trim() === "") input.value = name;
+    });
+
+    userMenuAction.addEventListener("click", () => {
+      const user = findUser(menuUserId);
+      if (user && !user.you) {
+        user.mutedByYou = !user.mutedByYou;
+        renderUsers();
+      }
+      closeUserMenu();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!userMenu.contains(event.target)) closeUserMenu();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        if (settingsWrap.classList.contains("is-open")) closeSettings();
+        else openSettings();
+        return;
+      }
+      if (!settingsWrap.classList.contains("is-open")) {
+        if (event.key === "Escape") closeUserMenu();
+        return;
+      }
+      const options = visibleSettings();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSettings();
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        settingsIndex = Math.min(options.length - 1, settingsIndex + 1);
+        renderSettings();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        settingsIndex = Math.max(0, settingsIndex - 1);
+        renderSettings();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (options[settingsIndex]) runSetting(options[settingsIndex]);
+      }
+    });
+
+    settingsInput.addEventListener("input", () => {
+      settingsIndex = 0;
+      renderSettings();
+    });
+    settingsWrap.addEventListener("click", (event) => {
+      if (event.target === settingsWrap) closeSettings();
+    });
+
+    document.getElementById("chat-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("chat-text");
+      const text = input.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      const message = document.createElement("article");
+      message.className = "message is-own is-pending";
+      message.innerHTML = `<div class="message-meta"><span>Kovalchuk</span><span>${time} · not sent</span></div><p class="message-text"></p>`;
+      message.querySelector(".message-text").textContent = text;
+      document.getElementById("chat-messages").append(message);
+      input.value = "";
+      fileInput.value = "";
+      document.getElementById("chat-messages").scrollTop = document.getElementById("chat-messages").scrollHeight;
+      setTimeout(() => {
+        message.classList.remove("is-pending");
+        message.querySelector(".message-meta span:last-child").textContent = time + " · sent";
+      }, 450);
+    });
+
+    cameraDialog.addEventListener("click", (event) => {
+      if (event.target === cameraDialog) cameraDialog.close();
+    });
+    broadcastDialog.addEventListener("click", (event) => {
+      if (event.target === broadcastDialog) broadcastDialog.close();
+    });
+
+    renderUsers();
+    renderSettings();
+    refreshVideo();
+  </script>
+</body>
+</html>

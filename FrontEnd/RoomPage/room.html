@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night watch — TalkToMe</title>
+  <link rel="stylesheet" href="room.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <span></span>
+      <h1 class="page-title">Night watch</h1>
+      <button type="button" id="exit-room">Exit</button>
+    </header>
+
+    <main class="main" id="main">
+      <section class="panel info-panel" id="info-panel">
+        <div class="tabs">
+          <button type="button" class="tab is-active" id="tab-users">Users</button>
+          <button type="button" class="tab" id="tab-dashboard">Dashboard</button>
+        </div>
+
+        <div class="info-body">
+          <p class="user-count" id="user-count">4 users in the room</p>
+          <ul class="user-list" id="user-list"></ul>
+
+          <div class="user-info">
+            <h2 id="self-name">Kovalchuk</h2>
+            <div class="self-controls">
+              <button type="button" class="icon-btn" id="self-mute" title="Mute" aria-label="Mute"></button>
+              <button type="button" class="icon-btn" id="self-camera" title="Camera" aria-label="Camera"></button>
+              <button type="button" class="icon-btn" id="self-mic" title="Microphone" aria-label="Microphone"></button>
+            </div>
+            <button type="button" class="accent-btn" id="broadcast-toggle">Start broadcast</button>
+          </div>
+        </div>
+
+        <div class="dashboard-body" id="dashboard-body">
+          <div class="metric-group">
+            <h3>Signaling (server)</h3>
+            <div class="metric"><span>Connection state</span><span id="sig-state">connected</span></div>
+            <div class="metric"><span>Outgoing</span><span id="sig-out">1.8 MB</span></div>
+            <div class="metric"><span>Incoming</span><span id="sig-in">2.4 MB</span></div>
+            <div class="metric"><span>Ping</span><span id="sig-ping">46 ms</span></div>
+            <div class="metric"><span>Jitter</span><span id="sig-jitter">8 ms</span></div>
+            <div class="metric"><span>Packet loss</span><span id="sig-loss">0.2%</span></div>
+          </div>
+          <div class="metric-group">
+            <h3 id="media-title">Media (WebRTC, to Mira)</h3>
+            <div class="metric"><span>Connection state</span><span id="media-state">connected</span></div>
+            <div class="metric"><span>ICE state</span><span id="media-ice">completed</span></div>
+            <div class="metric"><span>Path</span><span id="media-path">direct</span></div>
+            <div class="metric"><span>Outgoing</span><span id="media-out">18.6 MB</span></div>
+            <div class="metric"><span>Incoming</span><span id="media-in">42.1 MB</span></div>
+            <div class="metric"><span>Ping</span><span id="media-ping">62 ms</span></div>
+            <div class="metric"><span>Jitter</span><span id="media-jitter">11 ms</span></div>
+            <div class="metric"><span>Packet loss</span><span id="media-loss">0.8%</span></div>
+            <div class="metric"><span>Outgoing bitrate</span><span id="media-br-out">420 kbps</span></div>
+            <div class="metric"><span>Incoming bitrate</span><span id="media-br-in">980 kbps</span></div>
+            <div class="metric"><span>Outgoing frame rate</span><span id="media-fps-out">24 fps</span></div>
+            <div class="metric"><span>Incoming frame rate</span><span id="media-fps-in">28 fps</span></div>
+            <div class="metric"><span>Outgoing resolution</span><span id="media-res-out">640×360</span></div>
+            <div class="metric"><span>Incoming resolution</span><span id="media-res-in">1280×720</span></div>
+            <div class="metric"><span>Video freeze count</span><span id="media-freeze-count">2</span></div>
+            <div class="metric"><span>Video freeze duration</span><span id="media-freeze-ms">740 ms</span></div>
+            <div class="metric"><span>Audio concealment events</span><span id="media-conceal">5</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel video-panel" id="video-panel">
+        <div class="video-stage" id="video-stage">
+          <article class="feed" id="feed-in-broadcast" hidden>
+            <div class="video-label" id="in-broadcast-label">Incoming broadcast</div>
+            <div class="feed-screen">Incoming broadcast</div>
+            <div class="video-controls">
+              <label for="in-broadcast-volume">Volume</label>
+              <input id="in-broadcast-volume" type="range" min="0" max="100" value="70">
+              <button type="button" class="video-btn" data-extend="feed-in-broadcast">Extend</button>
+              <button type="button" class="leave-btn" id="leave-in-broadcast">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-out-broadcast" hidden>
+            <div class="video-label">You · broadcast</div>
+            <div class="feed-screen">Outgoing broadcast</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" id="out-broadcast-volume">Unmute</button>
+              <button type="button" class="video-btn" data-extend="feed-out-broadcast">Extend</button>
+              <button type="button" class="leave-btn" id="leave-out-broadcast">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-in-camera" hidden>
+            <div class="video-label" id="in-camera-label">Incoming camera</div>
+            <div class="feed-screen">Incoming camera</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" data-extend="feed-in-camera">Extend</button>
+              <button type="button" class="leave-btn" id="leave-in-camera">Leave</button>
+            </div>
+          </article>
+          <article class="feed" id="feed-out-camera" hidden>
+            <div class="video-label">You · camera</div>
+            <div class="feed-screen">Outgoing camera</div>
+            <div class="video-controls">
+              <button type="button" class="video-btn" data-extend="feed-out-camera">Extend</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel chat-panel">
+        <h2>Chat</h2>
+        <div class="chat-messages" id="chat-messages">
+          <article class="message">
+            <div class="message-meta"><span>Mira</span><span>16:02</span></div>
+            <p class="message-text">Can you hear me? The last hop is dropping frames.</p>
+          </article>
+          <article class="message">
+            <div class="message-meta"><span>Ren</span><span>16:03</span></div>
+            <p class="message-text">Chat is fine on my side. Video is the weak path.</p>
+          </article>
+          <article class="message is-own">
+            <div class="message-meta"><span>Kovalchuk</span><span>16:04 · sent</span></div>
+            <p class="message-text">Opening the dashboard. Signaling ping looks stable.</p>
+          </article>
+          <article class="message is-own is-pending">
+            <div class="message-meta"><span>Kovalchuk</span><span>16:05 · not sent</span></div>
+            <p class="message-text">Trying a lower broadcast bitrate.</p>
+          </article>
+        </div>
+        <form class="chat-input" id="chat-form">
+          <button type="button" class="attach-btn" id="attach-file" title="Attach file" aria-label="Attach file"></button>
+          <input id="file-input" type="file" hidden>
+          <input id="chat-text" type="text" maxlength="500" placeholder="Message" autocomplete="off">
+          <button type="submit" class="send-btn">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="popup-menu" id="user-menu">
+    <button type="button" id="user-menu-action">Mute</button>
+  </div>
+
+  <dialog id="camera-dialog">
+    <form method="dialog" id="camera-form">
+      <h2>Turn on camera</h2>
+      <label for="camera-bitrate">Max bitrate</label>
+      <input id="camera-bitrate" type="range" min="150" max="2500" value="800">
+      <div class="range-value"><span>150 kbps</span><span id="camera-bitrate-value">800 kbps</span></div>
+      <label for="camera-fps">FPS</label>
+      <select id="camera-fps">
+        <option>15</option>
+        <option selected>30</option>
+        <option>60</option>
+      </select>
+      <label for="camera-resolution">Resolution</label>
+      <select id="camera-resolution">
+        <option>360p</option>
+        <option selected>720p</option>
+        <option>1080p</option>
+        <option>1440p</option>
+        <option>2160p</option>
+      </select>
+      <label for="camera-facing">Facing model</label>
+      <select id="camera-facing">
+        <option selected>User</option>
+        <option>Environment</option>
+      </select>
+      <button type="submit">Turn on</button>
+    </form>
+  </dialog>
+
+  <dialog id="broadcast-dialog">
+    <form method="dialog" id="broadcast-form">
+      <h2>Start broadcast</h2>
+      <label for="broadcast-bitrate">Max bitrate</label>
+      <input id="broadcast-bitrate" type="range" min="250" max="8000" value="1500">
+      <div class="range-value"><span>250 kbps</span><span id="broadcast-bitrate-value">1500 kbps</span></div>
+      <label for="broadcast-fps">FPS</label>
+      <select id="broadcast-fps">
+        <option>15</option>
+        <option selected>30</option>
+        <option>60</option>
+      </select>
+      <label for="broadcast-resolution">Resolution</label>
+      <select id="broadcast-resolution">
+        <option>360p</option>
+        <option>480p</option>
+        <option selected>720p</option>
+        <option>1080p</option>
+        <option>1440p</option>
+        <option>2160p</option>
+      </select>
+      <button type="submit">Start</button>
+    </form>
+  </dialog>
+
+  <div class="settings-wrap" id="settings-wrap">
+    <div class="settings" role="dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <input id="settings-input" type="text" placeholder="Type a command" autocomplete="off">
+      <p class="hint">Ctrl+Shift+P</p>
+      <ul class="settings-list" id="settings-list"></ul>
+    </div>
+  </div>
+
+  <script src="room.js"></script>
+</body>
+</html>

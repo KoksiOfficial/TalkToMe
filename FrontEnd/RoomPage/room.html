@@ -3,8 +3,822 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Night watch — TalkToMe</title>
-  <link rel="stylesheet" href="room.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0a0d12;
+      --panel: #10151d;
+      --row: #161c27;
+      --selected: #10243d;
+      --field: #05070b;
+      --text: #f3f7fc;
+      --muted: #9aabc0;
+      --line: #2c4566;
+      --accent: #3d9eff;
+      --accent-strong: #1f74d0;
+      --accent-text: #031018;
+      --danger: #ff4d4f;
+      --ok: #3ddc84;
+      --chip: #e8eef6;
+      --radius: 8px;
+      --font: "Segoe UI", system-ui, sans-serif;
+      --header: 56px;
+      --info: 392px;
+      --chat: 400px;
+      accent-color: var(--accent);
+      scrollbar-color: #4d6d94 #0a0d12;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .page {
+      display: grid;
+      grid-template-rows: var(--header) minmax(0, 1fr);
+      width: 1920px;
+      max-width: 100%;
+      height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 16px;
+      background: #05070b;
+      border-bottom: 1px solid var(--line);
+      box-shadow: inset 0 -2px 0 var(--accent-strong);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+
+    #exit-room {
+      justify-self: end;
+      min-height: 36px;
+      padding: 6px 16px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      background: var(--danger);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: var(--info) 8px minmax(0, 1fr);
+      grid-template-areas: "info split-info chat";
+      gap: 0;
+      min-height: 0;
+      padding: 10px;
+    }
+
+    .main.has-video {
+      grid-template-columns: var(--info) 8px minmax(0, 1fr) 8px var(--chat);
+      grid-template-areas: "info split-info video split-chat chat";
+    }
+
+    .splitter {
+      grid-area: split-info;
+      width: 8px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: col-resize;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .splitter-chat {
+      grid-area: split-chat;
+      display: none;
+    }
+
+    .main.has-video .splitter-chat { display: block; }
+
+    .splitter::after {
+      content: "";
+      display: block;
+      width: 2px;
+      height: 100%;
+      margin: 0 auto;
+      background: var(--line);
+    }
+
+    .splitter:hover::after,
+    .splitter:focus-visible::after,
+    .splitter.is-dragging::after {
+      background: var(--accent);
+    }
+
+    .splitter.is-dragging { cursor: col-resize; }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .info-panel { grid-area: info; }
+    .video-panel { grid-area: video; display: none; background: #000; }
+    .chat-panel { grid-area: chat; }
+    .main.has-video .video-panel { display: flex; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab {
+      position: relative;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab[aria-selected="true"] {
+      color: var(--text);
+    }
+
+    .tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 16px 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .info-body,
+    .dashboard-body,
+    .chat-messages {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .info-body[hidden],
+    .dashboard-body[hidden] {
+      padding: 0;
+    }
+
+    .info-body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .user-count {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    .user-list {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .user-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      background: var(--row);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .user-row:hover,
+    .user-row:focus-visible {
+      border-color: var(--line);
+    }
+
+    .user-row.is-selected {
+      background: var(--selected);
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .user-name {
+      overflow: hidden;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-row,
+    .self-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-slot,
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 4px;
+    }
+
+    .icon-slot {
+      background: var(--chip);
+      color: #1a2430;
+    }
+
+    .icon-slot.is-off,
+    .icon-btn.is-off {
+      color: #6d7b8c;
+    }
+
+    .icon-slot.is-self-muted,
+    .icon-btn.is-self-muted {
+      color: #000000;
+      background: var(--chip);
+    }
+
+    .icon-slot.is-muted-by-you,
+    .icon-btn.is-muted-by-you {
+      color: var(--danger);
+    }
+
+    .icon-slot svg,
+    .icon-btn svg,
+    .attach-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .user-info h2,
+    .chat-panel h2,
+    .metric-group h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      border: 2px solid var(--line);
+      background: var(--field);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .icon-btn.is-self-muted {
+      background: var(--chip);
+    }
+
+    .accent-btn,
+    .settings-btn {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .settings-btn {
+      background: var(--row);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .accent-btn.is-live {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .dashboard-body {
+      display: none;
+      flex: 1;
+      padding: 12px;
+    }
+
+    .info-panel.show-dashboard .info-body { display: none; }
+    .info-panel.show-dashboard .dashboard-body { display: block; }
+
+    .metric-group {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--row);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .metric-group h3 {
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.85rem;
+    }
+
+    .metric dt { color: var(--muted); }
+    .metric dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .video-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #000;
+    }
+
+    .feed {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #05070b;
+    }
+
+    .feed[hidden] { display: none; }
+
+    .feed.is-pip {
+      inset: auto 12px 12px auto;
+      width: 280px;
+      height: 168px;
+      border: 1px solid var(--accent);
+      z-index: 2;
+    }
+
+    .feed.is-pip.is-pip-raised { bottom: 192px; }
+
+    .feed.is-extended {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      width: auto;
+      height: auto;
+    }
+
+    .video-label {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1;
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      background: rgb(0 0 0 / 0.72);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .feed-screen {
+      display: grid;
+      flex: 1;
+      place-items: center;
+      color: var(--muted);
+      background:
+        radial-gradient(circle at 50% 40%, #122033 0%, #000 70%);
+    }
+
+    .video-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+
+    .video-controls label {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .video-controls input[type="range"] {
+      width: 140px;
+    }
+
+    .video-btn,
+    .leave-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--row);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .leave-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .extend-btn {
+      margin-inline-start: auto;
+    }
+
+    .chat-panel h2 {
+      padding: 12px 14px 0;
+      text-align: center;
+    }
+
+    .chat-messages {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+    }
+
+    .message {
+      max-width: 42rem;
+      padding: 8px 10px;
+      background: var(--row);
+      border-radius: 6px;
+    }
+
+    .message.is-own {
+      margin-inline-start: auto;
+      background: var(--selected);
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .message-text {
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .message.is-pending .message-text,
+    .message.is-pending .message-meta {
+      color: #8b97a8;
+    }
+
+    .message.is-own:not(.is-pending) .message-text {
+      color: #ffffff;
+    }
+
+    .chat-input {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .attach-btn,
+    .send-btn {
+      min-height: 40px;
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+
+    .attach-btn {
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    .chat-input input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--field);
+      color: var(--text);
+    }
+
+    .send-btn {
+      padding: 0 16px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .menu-anchor {
+      position: fixed;
+      inline-size: 0;
+      block-size: 0;
+    }
+
+    #user-menu {
+      padding: 4px;
+      min-width: 176px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    #user-menu:popover-open {
+      position: fixed;
+    }
+
+    #user-menu.is-placed {
+      margin: 0;
+      inset: auto;
+    }
+
+    #user-menu [focusgroup] {
+      display: grid;
+    }
+
+    #user-menu button {
+      width: 100%;
+      min-height: 32px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #user-menu button.is-mute { color: var(--danger); }
+    #user-menu button.is-unmute { color: var(--ok); }
+
+    #user-menu button:hover,
+    #user-menu button:focus-visible {
+      background: var(--row);
+    }
+
+    @supports not selector(:popover-open) {
+      #user-menu:not(.is-open) { display: none; }
+      #user-menu.is-open {
+        display: block;
+        position: fixed;
+        z-index: 20;
+      }
+    }
+
+    dialog {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    dialog:modal { overscroll-behavior: contain; }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgb(0 0 0 / 0.72);
+    }
+
+    dialog form,
+    .settings {
+      width: 400px;
+      margin: 0;
+      padding: 20px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+    }
+
+    dialog h1,
+    .settings h1 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    dialog label {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    dialog input,
+    dialog select,
+    .settings input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+    }
+
+    dialog label + input,
+    dialog label + select {
+      margin-bottom: 12px;
+    }
+
+    dialog .range-value {
+      display: flex;
+      justify-content: space-between;
+      margin: -6px 0 12px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    dialog input[type="range"] {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    dialog button {
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    dialog button[value="cancel"] {
+      background: var(--row);
+      border-color: var(--line);
+      color: var(--text);
+    }
+
+    #settings-dialog {
+      margin: 12vh auto auto;
+    }
+
+    .settings {
+      width: 560px;
+      padding: 12px;
+    }
+
+    .settings h1 {
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .settings-list {
+      max-height: 280px;
+      margin: 10px 0 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+    }
+
+    .settings-list button {
+      width: 100%;
+      min-height: 36px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .settings-list button:hover,
+    .settings-list button.is-active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    #exit-room:hover,
+    .accent-btn:hover,
+    .settings-btn:hover,
+    .icon-btn:hover,
+    .tab:hover,
+    .video-btn:hover,
+    .leave-btn:hover,
+    .send-btn:hover,
+    .attach-btn:hover,
+    dialog button:hover {
+      filter: brightness(1.12);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    @media (forced-colors: active) {
+      .tab[aria-selected="true"]::after,
+      .user-row.is-selected {
+        outline: 2px solid Highlight;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="page">
@@ -16,60 +830,67 @@
 
     <main class="main" id="main">
       <section class="panel info-panel" id="info-panel">
-        <div class="tabs">
-          <button type="button" class="tab is-active" id="tab-users">Users</button>
-          <button type="button" class="tab" id="tab-dashboard">Dashboard</button>
+        <div class="tabs" focusgroup="tablist nomemory" aria-label="Room information">
+          <button type="button" class="tab" id="tab-users" aria-selected="true" focusgroupstart>Users</button>
+          <button type="button" class="tab" id="tab-dashboard" aria-selected="false">Dashboard</button>
         </div>
 
-        <div class="info-body">
+        <div class="info-body" id="users-panel" role="tabpanel" aria-labelledby="tab-users">
           <p class="user-count" id="user-count">4 users in the room</p>
-          <ul class="user-list" id="user-list"></ul>
+          <ul class="user-list" id="user-list" role="list"></ul>
 
           <div class="user-info">
             <h2 id="self-name">Kovalchuk</h2>
             <div class="self-controls">
-              <button type="button" class="icon-btn" id="self-mute" title="Mute" aria-label="Mute"></button>
-              <button type="button" class="icon-btn" id="self-camera" title="Camera" aria-label="Camera"></button>
-              <button type="button" class="icon-btn" id="self-mic" title="Microphone" aria-label="Microphone"></button>
+              <button type="button" class="icon-btn" id="self-mute" aria-label="Mute"></button>
+              <button type="button" class="icon-btn" id="self-camera" aria-label="Camera"></button>
+              <button type="button" class="icon-btn" id="self-mic" aria-label="Microphone"></button>
             </div>
             <button type="button" class="accent-btn" id="broadcast-toggle">Start broadcast</button>
+            <button type="button" class="settings-btn" id="open-settings">Settings</button>
           </div>
         </div>
 
-        <div class="dashboard-body" id="dashboard-body">
-          <div class="metric-group">
+        <div class="dashboard-body" id="dashboard-panel" role="tabpanel" aria-labelledby="tab-dashboard" hidden="until-found">
+          <section class="metric-group">
             <h3>Signaling (server)</h3>
-            <div class="metric"><span>Connection state</span><span id="sig-state">connected</span></div>
-            <div class="metric"><span>Outgoing</span><span id="sig-out">1.8 MB</span></div>
-            <div class="metric"><span>Incoming</span><span id="sig-in">2.4 MB</span></div>
-            <div class="metric"><span>Ping</span><span id="sig-ping">46 ms</span></div>
-            <div class="metric"><span>Jitter</span><span id="sig-jitter">8 ms</span></div>
-            <div class="metric"><span>Packet loss</span><span id="sig-loss">0.2%</span></div>
-          </div>
-          <div class="metric-group">
+            <dl>
+              <div class="metric"><dt>Connection state</dt><dd id="sig-state">connected</dd></div>
+              <div class="metric"><dt>Outgoing</dt><dd id="sig-out">1.8 MB</dd></div>
+              <div class="metric"><dt>Incoming</dt><dd id="sig-in">2.4 MB</dd></div>
+              <div class="metric"><dt>Ping</dt><dd id="sig-ping">46 ms</dd></div>
+              <div class="metric"><dt>Jitter</dt><dd id="sig-jitter">8 ms</dd></div>
+              <div class="metric"><dt>Packet loss</dt><dd id="sig-loss">0.2%</dd></div>
+            </dl>
+          </section>
+          <section class="metric-group">
             <h3 id="media-title">Media (WebRTC, to Mira)</h3>
-            <div class="metric"><span>Connection state</span><span id="media-state">connected</span></div>
-            <div class="metric"><span>ICE state</span><span id="media-ice">completed</span></div>
-            <div class="metric"><span>Path</span><span id="media-path">direct</span></div>
-            <div class="metric"><span>Outgoing</span><span id="media-out">18.6 MB</span></div>
-            <div class="metric"><span>Incoming</span><span id="media-in">42.1 MB</span></div>
-            <div class="metric"><span>Ping</span><span id="media-ping">62 ms</span></div>
-            <div class="metric"><span>Jitter</span><span id="media-jitter">11 ms</span></div>
-            <div class="metric"><span>Packet loss</span><span id="media-loss">0.8%</span></div>
-            <div class="metric"><span>Outgoing bitrate</span><span id="media-br-out">420 kbps</span></div>
-            <div class="metric"><span>Incoming bitrate</span><span id="media-br-in">980 kbps</span></div>
-            <div class="metric"><span>Outgoing frame rate</span><span id="media-fps-out">24 fps</span></div>
-            <div class="metric"><span>Incoming frame rate</span><span id="media-fps-in">28 fps</span></div>
-            <div class="metric"><span>Outgoing resolution</span><span id="media-res-out">640×360</span></div>
-            <div class="metric"><span>Incoming resolution</span><span id="media-res-in">1280×720</span></div>
-            <div class="metric"><span>Video freeze count</span><span id="media-freeze-count">2</span></div>
-            <div class="metric"><span>Video freeze duration</span><span id="media-freeze-ms">740 ms</span></div>
-            <div class="metric"><span>Audio concealment events</span><span id="media-conceal">5</span></div>
-          </div>
+            <dl>
+              <div class="metric"><dt>Connection state</dt><dd id="media-state">connected</dd></div>
+              <div class="metric"><dt>ICE state</dt><dd id="media-ice">completed</dd></div>
+              <div class="metric"><dt>Path</dt><dd id="media-path">direct</dd></div>
+              <div class="metric"><dt>Outgoing</dt><dd id="media-out">18.6 MB</dd></div>
+              <div class="metric"><dt>Incoming</dt><dd id="media-in">42.1 MB</dd></div>
+              <div class="metric"><dt>Ping</dt><dd id="media-ping">62 ms</dd></div>
+              <div class="metric"><dt>Jitter</dt><dd id="media-jitter">11 ms</dd></div>
+              <div class="metric"><dt>Packet loss</dt><dd id="media-loss">0.8%</dd></div>
+              <div class="metric"><dt>Outgoing bitrate</dt><dd id="media-br-out">420 kbps</dd></div>
+              <div class="metric"><dt>Incoming bitrate</dt><dd id="media-br-in">980 kbps</dd></div>
+              <div class="metric"><dt>Outgoing frame rate</dt><dd id="media-fps-out">24 fps</dd></div>
+              <div class="metric"><dt>Incoming frame rate</dt><dd id="media-fps-in">28 fps</dd></div>
+              <div class="metric"><dt>Outgoing resolution</dt><dd id="media-res-out">640×360</dd></div>
+              <div class="metric"><dt>Incoming resolution</dt><dd id="media-res-in">1280×720</dd></div>
+              <div class="metric"><dt>Video freeze count</dt><dd id="media-freeze-count">2</dd></div>
+              <div class="metric"><dt>Video freeze duration</dt><dd id="media-freeze-ms">740 ms</dd></div>
+              <div class="metric"><dt>Audio concealment events</dt><dd id="media-conceal">5</dd></div>
+            </dl>
+          </section>
         </div>
       </section>
 
-      <section class="panel video-panel" id="video-panel">
+      <button type="button" class="splitter" id="split-info" aria-label="Resize info section. Use left and right arrow keys." aria-valuemin="280" aria-valuemax="640" aria-valuenow="392"></button>
+
+      <section class="panel video-panel" id="video-panel" aria-label="Video">
         <div class="video-stage" id="video-stage">
           <article class="feed" id="feed-in-broadcast" hidden>
             <div class="video-label" id="in-broadcast-label">Incoming broadcast</div>
@@ -77,8 +898,8 @@
             <div class="video-controls">
               <label for="in-broadcast-volume">Volume</label>
               <input id="in-broadcast-volume" type="range" min="0" max="100" value="70">
-              <button type="button" class="video-btn" data-extend="feed-in-broadcast">Extend</button>
               <button type="button" class="leave-btn" id="leave-in-broadcast">Leave</button>
+              <button type="button" class="video-btn extend-btn" data-extend="feed-in-broadcast">Extend</button>
             </div>
           </article>
           <article class="feed" id="feed-out-broadcast" hidden>
@@ -86,50 +907,52 @@
             <div class="feed-screen">Outgoing broadcast</div>
             <div class="video-controls">
               <button type="button" class="video-btn" id="out-broadcast-volume">Unmute</button>
-              <button type="button" class="video-btn" data-extend="feed-out-broadcast">Extend</button>
               <button type="button" class="leave-btn" id="leave-out-broadcast">Leave</button>
+              <button type="button" class="video-btn extend-btn" data-extend="feed-out-broadcast">Extend</button>
             </div>
           </article>
           <article class="feed" id="feed-in-camera" hidden>
             <div class="video-label" id="in-camera-label">Incoming camera</div>
             <div class="feed-screen">Incoming camera</div>
             <div class="video-controls">
-              <button type="button" class="video-btn" data-extend="feed-in-camera">Extend</button>
-              <button type="button" class="leave-btn" id="leave-in-camera">Leave</button>
+              <button type="button" class="video-btn extend-btn" data-extend="feed-in-camera">Extend</button>
             </div>
           </article>
           <article class="feed" id="feed-out-camera" hidden>
             <div class="video-label">You · camera</div>
             <div class="feed-screen">Outgoing camera</div>
             <div class="video-controls">
-              <button type="button" class="video-btn" data-extend="feed-out-camera">Extend</button>
+              <button type="button" class="video-btn extend-btn" data-extend="feed-out-camera">Extend</button>
             </div>
           </article>
         </div>
       </section>
 
+      <button type="button" class="splitter splitter-chat" id="split-chat" aria-label="Resize chat section. Use left and right arrow keys." aria-valuemin="280" aria-valuemax="720" aria-valuenow="400"></button>
+
       <section class="panel chat-panel">
         <h2>Chat</h2>
         <div class="chat-messages" id="chat-messages">
           <article class="message">
-            <div class="message-meta"><span>Mira</span><span>16:02</span></div>
+            <div class="message-meta"><span>Mira</span><time datetime="2026-12-29T16:02">16:02</time></div>
             <p class="message-text">Can you hear me? The last hop is dropping frames.</p>
           </article>
           <article class="message">
-            <div class="message-meta"><span>Ren</span><span>16:03</span></div>
+            <div class="message-meta"><span>Ren</span><time datetime="2026-12-29T16:03">16:03</time></div>
             <p class="message-text">Chat is fine on my side. Video is the weak path.</p>
           </article>
           <article class="message is-own">
-            <div class="message-meta"><span>Kovalchuk</span><span>16:04 · sent</span></div>
+            <div class="message-meta"><span>Kovalchuk</span><time datetime="2026-12-29T16:04">16:04 · sent</time></div>
             <p class="message-text">Opening the dashboard. Signaling ping looks stable.</p>
           </article>
           <article class="message is-own is-pending">
-            <div class="message-meta"><span>Kovalchuk</span><span>16:05 · not sent</span></div>
+            <div class="message-meta"><span>Kovalchuk</span><time datetime="2026-12-29T16:05">16:05 · not sent</time></div>
             <p class="message-text">Trying a lower broadcast bitrate.</p>
           </article>
         </div>
         <form class="chat-input" id="chat-form">
-          <button type="button" class="attach-btn" id="attach-file" title="Attach file" aria-label="Attach file"></button>
+          <label class="visually-hidden" for="chat-text">Message</label>
+          <button type="button" class="attach-btn" id="attach-file" aria-label="Attach file"></button>
           <input id="file-input" type="file" hidden>
           <input id="chat-text" type="text" maxlength="500" placeholder="Message" autocomplete="off">
           <button type="submit" class="send-btn">Send</button>
@@ -138,13 +961,19 @@
     </main>
   </div>
 
-  <div class="popup-menu" id="user-menu">
-    <button type="button" id="user-menu-action">Mute</button>
+  <div class="visually-hidden" id="layout-status" aria-live="polite"></div>
+  <span class="menu-anchor" id="menu-anchor"></span>
+  <div id="user-menu" popover="auto">
+    <div focusgroup="menu nomemory" aria-label="User actions">
+      <button type="button" id="user-menu-action">Mute</button>
+      <button type="button" id="user-menu-broadcast" hidden>Watch Broadcast</button>
+      <button type="button" id="user-menu-camera" hidden>Watch Camera</button>
+    </div>
   </div>
 
-  <dialog id="camera-dialog">
+  <dialog id="camera-dialog" closedby="any" aria-labelledby="camera-title">
     <form method="dialog" id="camera-form">
-      <h2>Turn on camera</h2>
+      <h1 id="camera-title">Turn on camera</h1>
       <label for="camera-bitrate">Max bitrate</label>
       <input id="camera-bitrate" type="range" min="150" max="2500" value="800">
       <div class="range-value"><span>150 kbps</span><span id="camera-bitrate-value">800 kbps</span></div>
@@ -167,13 +996,16 @@
         <option selected>User</option>
         <option>Environment</option>
       </select>
-      <button type="submit">Turn on</button>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button type="submit" value="confirm" autofocus>Turn on</button>
+      </div>
     </form>
   </dialog>
 
-  <dialog id="broadcast-dialog">
+  <dialog id="broadcast-dialog" closedby="any" aria-labelledby="broadcast-title">
     <form method="dialog" id="broadcast-form">
-      <h2>Start broadcast</h2>
+      <h1 id="broadcast-title">Start broadcast</h1>
       <label for="broadcast-bitrate">Max bitrate</label>
       <input id="broadcast-bitrate" type="range" min="250" max="8000" value="1500">
       <div class="range-value"><span>250 kbps</span><span id="broadcast-bitrate-value">1500 kbps</span></div>
@@ -192,18 +1024,24 @@
         <option>1440p</option>
         <option>2160p</option>
       </select>
-      <button type="submit">Start</button>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button type="submit" value="confirm" autofocus>Start</button>
+      </div>
     </form>
   </dialog>
 
-  <div class="settings-wrap" id="settings-wrap">
-    <div class="settings" role="dialog" aria-labelledby="settings-title">
-      <h2 id="settings-title">Settings</h2>
-      <input id="settings-input" type="text" placeholder="Type a command" autocomplete="off">
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="settings">
+      <h1 id="settings-title">Settings</h1>
+      <search>
+        <label class="visually-hidden" for="settings-input">Filter commands</label>
+        <input id="settings-input" type="search" placeholder="Type a command" autocomplete="off">
+      </search>
       <p class="hint">Ctrl+Shift+P</p>
       <ul class="settings-list" id="settings-list"></ul>
     </div>
-  </div>
+  </dialog>
 
   <script src="room.js"></script>
 </body>

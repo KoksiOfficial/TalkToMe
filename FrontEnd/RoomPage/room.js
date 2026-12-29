@@ -1,13 +1,13 @@
 const icons = {
-  mute: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
-  unmute: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7.5a7 7 0 0 1 0 9"/></svg>',
-  cameraOn: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/></svg>',
-  cameraOff: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/><path d="M4 4l16 16"/></svg>',
-  micOn: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>',
-  micOff: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/><path d="M4 4l16 16"/></svg>',
-  shareOn: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>',
-  shareOff: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M4 4l16 16"/></svg>',
-  attach: '<svg viewBox="0 0 24 24"><path d="M8 12.5l6.5-6.5a3 3 0 0 1 4.2 4.2L10 19a4.5 4.5 0 0 1-6.4-6.4L13 3.3"/></svg>'
+  mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
+  unmute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7.5a7 7 0 0 1 0 9"/></svg>',
+  cameraOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/></svg>',
+  cameraOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10"/><path d="M15 10l6-3v10l-6-3z"/><path d="M4 4l16 16"/></svg>',
+  micOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="10"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/><path d="M4 4l16 16"/></svg>',
+  shareOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>',
+  shareOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/><path d="M4 4l16 16"/></svg>',
+  attach: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5l6.5-6.5a3 3 0 0 1 4.2 4.2L10 19a4.5 4.5 0 0 1-6.4-6.4L13 3.3"/></svg>'
 };
 
 const users = [
@@ -33,28 +33,57 @@ const settingsOptions = [
   "Leave the room"
 ];
 
-const backgrounds = ["#05070b", "#0b1220", "#101418"];
+const backgrounds = ["#000000", "#05070b", "#071018"];
 
 const main = document.getElementById("main");
 const infoPanel = document.getElementById("info-panel");
 const userList = document.getElementById("user-list");
 const userMenu = document.getElementById("user-menu");
 const userMenuAction = document.getElementById("user-menu-action");
+const userMenuBroadcast = document.getElementById("user-menu-broadcast");
+const userMenuCamera = document.getElementById("user-menu-camera");
+const menuAnchor = document.getElementById("menu-anchor");
 const cameraDialog = document.getElementById("camera-dialog");
 const broadcastDialog = document.getElementById("broadcast-dialog");
-const settingsWrap = document.getElementById("settings-wrap");
+const settingsDialog = document.getElementById("settings-dialog");
 const settingsInput = document.getElementById("settings-input");
 const settingsList = document.getElementById("settings-list");
 const broadcastToggle = document.getElementById("broadcast-toggle");
 const fileInput = document.getElementById("file-input");
+const tabUsers = document.getElementById("tab-users");
+const tabDashboard = document.getElementById("tab-dashboard");
+const usersPanel = document.getElementById("users-panel");
+const dashboardPanel = document.getElementById("dashboard-panel");
+const tablist = document.querySelector(".tabs");
 
 let selectedUserId = "mira";
 let menuUserId = null;
+let watchingUserId = null;
+let watchingKind = null;
 let settingsIndex = 0;
 let backgroundIndex = 0;
 let outgoingMuted = true;
 
 document.getElementById("attach-file").innerHTML = icons.attach;
+
+if (!("focusGroup" in HTMLElement.prototype)) {
+  tablist.setAttribute("role", "tablist");
+  tabUsers.setAttribute("role", "tab");
+  tabDashboard.setAttribute("role", "tab");
+  tablist.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = event.key === "ArrowRight" ? tabDashboard : tabUsers;
+    next.focus();
+    setInfoTab(next === tabUsers ? "users" : "dashboard");
+  });
+}
+
+if (!("focusGroup" in HTMLElement.prototype)) {
+  const group = userMenu.querySelector("[focusgroup]");
+  group.setAttribute("role", "menu");
+  userMenuAction.setAttribute("role", "menuitem");
+}
 
 function you() {
   return users.find((user) => user.you);
@@ -68,24 +97,28 @@ function slot(html, className, title) {
   return `<span class="icon-slot${className}" title="${title}">${html}</span>`;
 }
 
+function mutePresentation(user) {
+  if (user.mutedByYou) {
+    return { icon: icons.mute, className: " is-muted-by-you", title: "Muted by you" };
+  }
+  if (user.selfMuted) {
+    return { icon: icons.mute, className: " is-self-muted", title: "Muted" };
+  }
+  return { icon: icons.unmute, className: "", title: "Unmuted" };
+}
+
 function slotMarkup(user) {
-  const muteClass = user.selfMuted ? " is-self-muted" : "";
-  const muteTitle = user.selfMuted ? "Muted" : "Unmuted";
-  const youMuteClass = user.mutedByYou ? " is-muted-by-you" : "";
-  const parts = [
-    slot(user.selfMuted ? icons.mute : icons.unmute, muteClass, muteTitle),
+  const mute = mutePresentation(user);
+  return [
+    slot(mute.icon, mute.className, mute.title),
     slot(user.camera ? icons.cameraOn : icons.cameraOff, user.camera ? "" : " is-off", user.camera ? "Camera on" : "Camera off"),
     slot(user.mic ? icons.micOn : icons.micOff, user.mic ? "" : " is-off", user.mic ? "Microphone on" : "Microphone off"),
     slot(user.share ? icons.shareOn : icons.shareOff, user.share ? "" : " is-off", user.share ? "Screen sharing on" : "Screen sharing off")
-  ];
-  if (!user.you) {
-    parts.push(slot(user.mutedByYou ? icons.mute : icons.unmute, youMuteClass, user.mutedByYou ? "Muted by you" : "Not muted by you"));
-  }
-  return parts.join("");
+  ].join("");
 }
 
 function renderUsers() {
-  userList.innerHTML = "";
+  userList.replaceChildren();
   document.getElementById("user-count").textContent = users.length + " users in the room";
   for (const user of users) {
     const item = document.createElement("li");
@@ -98,7 +131,7 @@ function renderUsers() {
     row.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       if (user.you) return;
-      openUserMenu(event, user);
+      openUserMenu(event, user, row);
     });
     item.append(row);
     userList.append(item);
@@ -110,7 +143,6 @@ function renderUsers() {
 function setIconButton(button, html, className, title) {
   button.innerHTML = html;
   button.className = "icon-btn" + className;
-  button.title = title;
   button.setAttribute("aria-label", title);
 }
 
@@ -164,6 +196,31 @@ function renderDashboard() {
 function hideIncoming() {
   document.getElementById("feed-in-broadcast").hidden = true;
   document.getElementById("feed-in-camera").hidden = true;
+  watchingUserId = null;
+  watchingKind = null;
+}
+
+function watchBroadcast(user) {
+  hideIncoming();
+  watchingUserId = user.id;
+  watchingKind = "broadcast";
+  document.getElementById("feed-in-broadcast").hidden = false;
+  document.getElementById("in-broadcast-label").textContent = user.name + " · broadcast";
+  refreshVideo();
+}
+
+function watchCamera(user) {
+  hideIncoming();
+  watchingUserId = user.id;
+  watchingKind = "camera";
+  document.getElementById("feed-in-camera").hidden = false;
+  document.getElementById("in-camera-label").textContent = user.name + " · camera";
+  refreshVideo();
+}
+
+function leaveIncoming() {
+  hideIncoming();
+  refreshVideo();
 }
 
 function refreshVideo() {
@@ -183,37 +240,68 @@ function refreshVideo() {
 function selectUser(user) {
   selectedUserId = user.id;
   renderUsers();
-  if (user.you) return;
-  if (user.broadcasting) {
-    hideIncoming();
-    document.getElementById("feed-in-broadcast").hidden = false;
-    document.getElementById("in-broadcast-label").textContent = user.name + " · broadcast";
-    refreshVideo();
-  } else if (user.camera) {
-    hideIncoming();
-    document.getElementById("feed-in-camera").hidden = false;
-    document.getElementById("in-camera-label").textContent = user.name + " · camera";
-    refreshVideo();
-  }
 }
 
-function openUserMenu(event, user) {
+function placeUserMenu(row, clickY) {
+  const gap = 8;
+  const rowBox = row.getBoundingClientRect();
+  userMenu.classList.add("is-placed");
+  userMenu.style.position = "fixed";
+  userMenu.style.margin = "0";
+  userMenu.style.inset = "auto";
+  const width = userMenu.offsetWidth || 132;
+  const height = userMenu.offsetHeight || 40;
+  let left = rowBox.right + gap;
+  let top = clickY;
+  if (left + width > window.innerWidth - gap) left = Math.max(gap, rowBox.left - width - gap);
+  if (top + height > window.innerHeight - gap) top = Math.max(gap, window.innerHeight - height - gap);
+  userMenu.style.left = left + "px";
+  userMenu.style.top = top + "px";
+}
+
+function openUserMenu(event, user, row) {
   menuUserId = user.id;
-  userMenuAction.textContent = user.mutedByYou ? "Unmute" : "Mute";
-  userMenu.style.left = event.clientX + "px";
-  userMenu.style.top = event.clientY + "px";
-  userMenu.classList.add("is-open");
+  const unmute = user.mutedByYou;
+  userMenuAction.textContent = unmute ? "Unmute" : "Mute";
+  userMenuAction.classList.toggle("is-unmute", unmute);
+  userMenuAction.classList.toggle("is-mute", !unmute);
+  const watchingBroadcast = watchingKind === "broadcast" && watchingUserId === user.id;
+  const watchingCamera = watchingKind === "camera" && watchingUserId === user.id;
+  userMenuBroadcast.hidden = !user.broadcasting;
+  userMenuBroadcast.textContent = watchingBroadcast ? "Leave Broadcast" : "Watch Broadcast";
+  userMenuCamera.hidden = !user.camera;
+  userMenuCamera.textContent = watchingCamera ? "Leave Camera" : "Watch Camera";
+  menuAnchor.style.left = event.clientX + "px";
+  menuAnchor.style.top = event.clientY + "px";
+  if (typeof userMenu.showPopover === "function") {
+    userMenu.showPopover({ source: menuAnchor });
+  } else {
+    userMenu.classList.add("is-open");
+  }
+  placeUserMenu(row, event.clientY);
+  userMenuAction.focus();
 }
 
 function closeUserMenu() {
+  if (typeof userMenu.hidePopover === "function") {
+    try {
+      if (userMenu.matches(":popover-open")) userMenu.hidePopover();
+    } catch {
+      userMenu.hidePopover();
+    }
+  }
   userMenu.classList.remove("is-open");
   menuUserId = null;
 }
 
 function setInfoTab(tab) {
   const usersTab = tab === "users";
-  document.getElementById("tab-users").classList.toggle("is-active", usersTab);
-  document.getElementById("tab-dashboard").classList.toggle("is-active", !usersTab);
+  tabUsers.setAttribute("aria-selected", usersTab ? "true" : "false");
+  tabDashboard.setAttribute("aria-selected", usersTab ? "false" : "true");
+  tabUsers.toggleAttribute("focusgroupstart", usersTab);
+  tabDashboard.toggleAttribute("focusgroupstart", !usersTab);
+  usersPanel.hidden = usersTab ? false : "until-found";
+  dashboardPanel.hidden = usersTab ? "until-found" : false;
   infoPanel.classList.toggle("show-dashboard", !usersTab);
 }
 
@@ -225,7 +313,7 @@ function visibleSettings() {
 function renderSettings() {
   const options = visibleSettings();
   if (settingsIndex >= options.length) settingsIndex = Math.max(0, options.length - 1);
-  settingsList.innerHTML = "";
+  settingsList.replaceChildren();
   options.forEach((option, index) => {
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -239,15 +327,15 @@ function renderSettings() {
 }
 
 function openSettings() {
-  settingsWrap.classList.add("is-open");
   settingsInput.value = "";
   settingsIndex = 0;
   renderSettings();
+  settingsDialog.showModal();
   settingsInput.focus();
 }
 
 function closeSettings() {
-  settingsWrap.classList.remove("is-open");
+  if (settingsDialog.open) settingsDialog.close();
 }
 
 function toggleSelfMute() {
@@ -309,56 +397,114 @@ function runSetting(option) {
   else if (option === "Leave the room") leaveRoom();
 }
 
-document.getElementById("tab-users").addEventListener("click", () => setInfoTab("users"));
-document.getElementById("tab-dashboard").addEventListener("click", () => setInfoTab("dashboard"));
+function bindClosedByFallback(dialog) {
+  if ("closedBy" in HTMLDialogElement.prototype) return;
+  const outside = (event) => {
+    const rect = dialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = outside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && outside(event)) dialog.close();
+  });
+}
+
+tabUsers.addEventListener("click", () => setInfoTab("users"));
+tabDashboard.addEventListener("click", () => setInfoTab("dashboard"));
+usersPanel.addEventListener("beforematch", () => setInfoTab("users"));
+dashboardPanel.addEventListener("beforematch", () => setInfoTab("dashboard"));
 document.getElementById("exit-room").addEventListener("click", leaveRoom);
 document.getElementById("self-mute").addEventListener("click", toggleSelfMute);
 document.getElementById("self-mic").addEventListener("click", toggleMic);
 document.getElementById("self-camera").addEventListener("click", requestCamera);
 broadcastToggle.addEventListener("click", requestBroadcast);
+document.getElementById("open-settings").addEventListener("click", openSettings);
 
-document.getElementById("leave-in-broadcast").addEventListener("click", () => {
-  hideIncoming();
-  refreshVideo();
-});
-document.getElementById("leave-in-camera").addEventListener("click", () => {
-  hideIncoming();
-  refreshVideo();
-});
+document.getElementById("leave-in-broadcast").addEventListener("click", leaveIncoming);
 document.getElementById("leave-out-broadcast").addEventListener("click", stopBroadcast);
 document.getElementById("out-broadcast-volume").addEventListener("click", (event) => {
   outgoingMuted = !outgoingMuted;
   event.currentTarget.textContent = outgoingMuted ? "Unmute" : "Mute";
 });
 
+function isFeedExtended(feed) {
+  return document.fullscreenElement === feed || feed.classList.contains("is-extended");
+}
+
+function syncExtendButtons() {
+  for (const button of document.querySelectorAll("[data-extend]")) {
+    const feed = document.getElementById(button.dataset.extend);
+    button.textContent = isFeedExtended(feed) ? "Restore" : "Extend";
+  }
+}
+
+async function restoreFeed(feed) {
+  if (document.fullscreenElement === feed && document.exitFullscreen) {
+    await document.exitFullscreen();
+  }
+  feed.classList.remove("is-extended");
+  syncExtendButtons();
+}
+
+async function toggleExtend(feed) {
+  if (isFeedExtended(feed)) {
+    await restoreFeed(feed);
+    return;
+  }
+  try {
+    if (!feed.requestFullscreen) throw new Error("fullscreen unavailable");
+    await feed.requestFullscreen();
+  } catch {
+    feed.classList.add("is-extended");
+  }
+  syncExtendButtons();
+}
+
 document.getElementById("video-stage").addEventListener("click", (event) => {
   const button = event.target.closest("[data-extend]");
   if (!button) return;
-  const feed = document.getElementById(button.dataset.extend);
-  if (feed.requestFullscreen) feed.requestFullscreen();
+  toggleExtend(document.getElementById(button.dataset.extend));
 });
 
-document.getElementById("camera-form").addEventListener("submit", () => {
-  you().camera = true;
-  document.getElementById("feed-out-camera").hidden = false;
-  refreshVideo();
-  renderUsers();
+document.addEventListener("fullscreenchange", syncExtendButtons);
+
+cameraDialog.addEventListener("close", () => {
+  if (cameraDialog.returnValue === "confirm") {
+    you().camera = true;
+    document.getElementById("feed-out-camera").hidden = false;
+    refreshVideo();
+    renderUsers();
+  }
+  cameraDialog.returnValue = "";
 });
 
-document.getElementById("broadcast-form").addEventListener("submit", () => {
-  const self = you();
-  self.broadcasting = true;
-  self.share = true;
-  document.getElementById("feed-out-broadcast").hidden = false;
-  refreshVideo();
-  renderUsers();
+broadcastDialog.addEventListener("close", () => {
+  if (broadcastDialog.returnValue === "confirm") {
+    const self = you();
+    self.broadcasting = true;
+    self.share = true;
+    document.getElementById("feed-out-broadcast").hidden = false;
+    refreshVideo();
+    renderUsers();
+  }
+  broadcastDialog.returnValue = "";
 });
 
 document.getElementById("camera-bitrate").addEventListener("input", (event) => {
-  document.getElementById("camera-bitrate-value").textContent = event.target.value + " kbps";
+  const value = event.target.value + " kbps";
+  document.getElementById("camera-bitrate-value").textContent = value;
+  event.target.setAttribute("aria-valuetext", value);
 });
 document.getElementById("broadcast-bitrate").addEventListener("input", (event) => {
-  document.getElementById("broadcast-bitrate-value").textContent = event.target.value + " kbps";
+  const value = event.target.value + " kbps";
+  document.getElementById("broadcast-bitrate-value").textContent = value;
+  event.target.setAttribute("aria-valuetext", value);
+});
+document.getElementById("in-broadcast-volume").addEventListener("input", (event) => {
+  event.target.setAttribute("aria-valuetext", event.target.value + "%");
 });
 
 document.getElementById("attach-file").addEventListener("click", () => fileInput.click());
@@ -377,26 +523,45 @@ userMenuAction.addEventListener("click", () => {
   closeUserMenu();
 });
 
+userMenuBroadcast.addEventListener("click", () => {
+  const user = findUser(menuUserId);
+  if (user && user.broadcasting) {
+    if (watchingKind === "broadcast" && watchingUserId === user.id) leaveIncoming();
+    else watchBroadcast(user);
+  }
+  closeUserMenu();
+});
+
+userMenuCamera.addEventListener("click", () => {
+  const user = findUser(menuUserId);
+  if (user && user.camera) {
+    if (watchingKind === "camera" && watchingUserId === user.id) leaveIncoming();
+    else watchCamera(user);
+  }
+  closeUserMenu();
+});
+
 document.addEventListener("click", (event) => {
-  if (!userMenu.contains(event.target)) closeUserMenu();
+  if (!userMenu.contains(event.target) && userMenu.classList.contains("is-open")) closeUserMenu();
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "p") {
     event.preventDefault();
-    if (settingsWrap.classList.contains("is-open")) closeSettings();
+    if (settingsDialog.open) closeSettings();
     else openSettings();
     return;
   }
-  if (!settingsWrap.classList.contains("is-open")) {
-    if (event.key === "Escape") closeUserMenu();
+  if (!settingsDialog.open) {
+    if (event.key === "Escape") {
+      closeUserMenu();
+      const extended = document.querySelector(".feed.is-extended");
+      if (extended) restoreFeed(extended);
+    }
     return;
   }
   const options = visibleSettings();
-  if (event.key === "Escape") {
-    event.preventDefault();
-    closeSettings();
-  } else if (event.key === "ArrowDown") {
+  if (event.key === "ArrowDown") {
     event.preventDefault();
     settingsIndex = Math.min(options.length - 1, settingsIndex + 1);
     renderSettings();
@@ -405,6 +570,7 @@ document.addEventListener("keydown", (event) => {
     settingsIndex = Math.max(0, settingsIndex - 1);
     renderSettings();
   } else if (event.key === "Enter") {
+    if (event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     if (options[settingsIndex]) runSetting(options[settingsIndex]);
   }
@@ -413,9 +579,6 @@ document.addEventListener("keydown", (event) => {
 settingsInput.addEventListener("input", () => {
   settingsIndex = 0;
   renderSettings();
-});
-settingsWrap.addEventListener("click", (event) => {
-  if (event.target === settingsWrap) closeSettings();
 });
 
 document.getElementById("chat-form").addEventListener("submit", (event) => {
@@ -427,25 +590,108 @@ document.getElementById("chat-form").addEventListener("submit", (event) => {
   const time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   const message = document.createElement("article");
   message.className = "message is-own is-pending";
-  message.innerHTML = `<div class="message-meta"><span>Kovalchuk</span><span>${time} · not sent</span></div><p class="message-text"></p>`;
-  message.querySelector(".message-text").textContent = text;
+  const meta = document.createElement("div");
+  meta.className = "message-meta";
+  const name = document.createElement("span");
+  name.textContent = "Kovalchuk";
+  const stamp = document.createElement("time");
+  stamp.textContent = time + " · not sent";
+  meta.append(name, stamp);
+  const body = document.createElement("p");
+  body.className = "message-text";
+  body.textContent = text;
+  message.append(meta, body);
   document.getElementById("chat-messages").append(message);
   input.value = "";
   fileInput.value = "";
   document.getElementById("chat-messages").scrollTop = document.getElementById("chat-messages").scrollHeight;
   setTimeout(() => {
     message.classList.remove("is-pending");
-    message.querySelector(".message-meta span:last-child").textContent = time + " · sent";
+    stamp.textContent = time + " · sent";
   }, 450);
 });
 
-cameraDialog.addEventListener("click", (event) => {
-  if (event.target === cameraDialog) cameraDialog.close();
-});
-broadcastDialog.addEventListener("click", (event) => {
-  if (event.target === broadcastDialog) broadcastDialog.close();
-});
+bindClosedByFallback(cameraDialog);
+bindClosedByFallback(broadcastDialog);
+bindClosedByFallback(settingsDialog);
+
+const layoutStatus = document.getElementById("layout-status");
+const splitInfo = document.getElementById("split-info");
+const splitChat = document.getElementById("split-chat");
+
+function announceLayout(text) {
+  layoutStatus.textContent = text;
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function currentInfoWidth() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--info")) || 392;
+}
+
+function currentChatWidth() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chat")) || 400;
+}
+
+function maxInfoWidth() {
+  const available = main.clientWidth - 20 - 8 - (main.classList.contains("has-video") ? currentChatWidth() + 8 : 0) - 240;
+  return Math.max(280, Math.min(640, available));
+}
+
+function maxChatWidth() {
+  const available = main.clientWidth - 20 - 8 - currentInfoWidth() - (main.classList.contains("has-video") ? 8 + 240 : 0);
+  return Math.max(280, Math.min(720, available));
+}
+
+function setInfoWidth(width) {
+  const next = clamp(width, 280, maxInfoWidth());
+  document.documentElement.style.setProperty("--info", next + "px");
+  splitInfo.setAttribute("aria-valuenow", String(Math.round(next)));
+}
+
+function setChatWidth(width) {
+  const next = clamp(width, 280, maxChatWidth());
+  document.documentElement.style.setProperty("--chat", next + "px");
+  splitChat.setAttribute("aria-valuenow", String(Math.round(next)));
+}
+
+function bindSplitter(handle, resizeFromPointer, announceText) {
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("is-dragging");
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    resizeFromPointer(event.clientX);
+  });
+  handle.addEventListener("lostpointercapture", () => {
+    handle.classList.remove("is-dragging");
+    announceLayout(announceText);
+  });
+  handle.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 16 : -16;
+    resizeFromPointer(handle.getBoundingClientRect().left + 4 + delta);
+    announceLayout(announceText);
+  });
+}
+
+bindSplitter(splitInfo, (clientX) => {
+  const mainBox = main.getBoundingClientRect();
+  setInfoWidth(clientX - mainBox.left - 10);
+}, "Info section resized");
+
+bindSplitter(splitChat, (clientX) => {
+  const mainBox = main.getBoundingClientRect();
+  setChatWidth(mainBox.right - 10 - clientX);
+}, "Chat section resized");
 
 renderUsers();
 renderSettings();
 refreshVideo();
+setInfoTab("users");
+syncExtendButtons();

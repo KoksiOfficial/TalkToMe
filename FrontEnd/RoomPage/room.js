@@ -46,6 +46,7 @@ const menuAnchor = document.getElementById("menu-anchor");
 const cameraDialog = document.getElementById("camera-dialog");
 const broadcastDialog = document.getElementById("broadcast-dialog");
 const settingsDialog = document.getElementById("settings-dialog");
+const leaveDialog = document.getElementById("leave-dialog");
 const settingsInput = document.getElementById("settings-input");
 const settingsList = document.getElementById("settings-list");
 const broadcastToggle = document.getElementById("broadcast-toggle");
@@ -85,6 +86,23 @@ if (!("focusGroup" in HTMLElement.prototype)) {
   userMenuAction.setAttribute("role", "menuitem");
 }
 
+function bindDialogActionArrows(dialog) {
+  const actions = dialog.querySelector(".dialog-actions");
+  actions.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    const buttons = [...actions.querySelectorAll("button")];
+    const index = buttons.indexOf(event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+    buttons[(index + delta + buttons.length) % buttons.length].focus();
+  });
+}
+
+bindDialogActionArrows(cameraDialog);
+bindDialogActionArrows(broadcastDialog);
+bindDialogActionArrows(leaveDialog);
+
 function you() {
   return users.find((user) => user.you);
 }
@@ -122,17 +140,18 @@ function renderUsers() {
   document.getElementById("user-count").textContent = users.length + " users in the room";
   for (const user of users) {
     const item = document.createElement("li");
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "user-row" + (user.id === selectedUserId ? " is-selected" : "");
+    const row = document.createElement(user.you ? "div" : "button");
+    if (!user.you) row.type = "button";
+    row.className = "user-row" + (user.you ? " is-you" : user.id === selectedUserId ? " is-selected" : "");
     row.dataset.userId = user.id;
-    row.innerHTML = `<span class="user-name">${user.name}${user.you ? " (you)" : ""}</span><span class="icon-row">${slotMarkup(user)}</span>`;
-    row.addEventListener("click", () => selectUser(user));
-    row.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      if (user.you) return;
-      openUserMenu(event, user, row);
-    });
+    row.innerHTML = `<span class="user-name">${user.name}${user.you ? " (you)" : ""}</span>${user.you ? "" : `<span class="icon-row">${slotMarkup(user)}</span>`}`;
+    if (!user.you) {
+      row.addEventListener("click", () => selectUser(user));
+      row.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        openUserMenu(event, user, row);
+      });
+    }
     item.append(row);
     userList.append(item);
   }
@@ -223,6 +242,70 @@ function leaveIncoming() {
   refreshVideo();
 }
 
+const pipPositions = {
+  "feed-out-broadcast": null,
+  "feed-out-camera": null
+};
+
+function videoStageBox() {
+  return document.getElementById("video-stage").getBoundingClientRect();
+}
+
+function clampPip(feed, left, top) {
+  const stage = videoStageBox();
+  const maxLeft = Math.max(0, stage.width - feed.offsetWidth);
+  const maxTop = Math.max(0, stage.height - feed.offsetHeight);
+  return {
+    left: Math.max(0, Math.min(left, maxLeft)),
+    top: Math.max(0, Math.min(top, maxTop))
+  };
+}
+
+function applyPipPosition(feed) {
+  const screen = feed.querySelector(".feed-screen");
+  const pip = feed.classList.contains("is-pip");
+  if (screen) {
+    screen.disabled = !pip;
+    screen.setAttribute("aria-label", pip
+      ? "Move " + feed.querySelector(".video-label").textContent + ". Use arrow keys."
+      : feed.querySelector(".video-label").textContent);
+  }
+  if (!pip) {
+    feed.classList.remove("is-moved");
+    feed.style.left = "";
+    feed.style.top = "";
+    feed.style.right = "";
+    feed.style.bottom = "";
+    return;
+  }
+  const saved = pipPositions[feed.id];
+  if (!saved) {
+    feed.classList.remove("is-moved");
+    feed.style.left = "";
+    feed.style.top = "";
+    feed.style.right = "";
+    feed.style.bottom = "";
+    return;
+  }
+  const next = clampPip(feed, saved.left, saved.top);
+  pipPositions[feed.id] = next;
+  feed.classList.add("is-moved");
+  feed.style.left = next.left + "px";
+  feed.style.top = next.top + "px";
+  feed.style.right = "auto";
+  feed.style.bottom = "auto";
+}
+
+function movePip(feed, left, top) {
+  const next = clampPip(feed, left, top);
+  pipPositions[feed.id] = next;
+  feed.classList.add("is-moved");
+  feed.style.left = next.left + "px";
+  feed.style.top = next.top + "px";
+  feed.style.right = "auto";
+  feed.style.bottom = "auto";
+}
+
 function refreshVideo() {
   const inBroadcast = document.getElementById("feed-in-broadcast");
   const inCamera = document.getElementById("feed-in-camera");
@@ -234,10 +317,13 @@ function refreshVideo() {
   outBroadcast.classList.toggle("is-pip", hasIncoming && !outBroadcast.hidden);
   outCamera.classList.toggle("is-pip", (hasIncoming || !outBroadcast.hidden) && !outCamera.hidden);
   outBroadcast.classList.remove("is-pip-raised");
-  outCamera.classList.toggle("is-pip-raised", outCamera.classList.contains("is-pip") && outBroadcast.classList.contains("is-pip"));
+  outCamera.classList.toggle("is-pip-raised", outCamera.classList.contains("is-pip") && outBroadcast.classList.contains("is-pip") && !pipPositions["feed-out-camera"]);
+  applyPipPosition(outBroadcast);
+  applyPipPosition(outCamera);
 }
 
 function selectUser(user) {
+  if (user.you) return;
   selectedUserId = user.id;
   renderUsers();
 }
@@ -384,6 +470,10 @@ function changeBackground() {
 }
 
 function leaveRoom() {
+  leaveDialog.showModal();
+}
+
+function confirmLeaveRoom() {
   window.location.href = "../entry.html";
 }
 
@@ -424,7 +514,7 @@ broadcastToggle.addEventListener("click", requestBroadcast);
 document.getElementById("open-settings").addEventListener("click", openSettings);
 
 document.getElementById("leave-in-broadcast").addEventListener("click", leaveIncoming);
-document.getElementById("leave-out-broadcast").addEventListener("click", stopBroadcast);
+document.getElementById("leave-in-camera").addEventListener("click", leaveIncoming);
 document.getElementById("out-broadcast-volume").addEventListener("click", (event) => {
   outgoingMuted = !outgoingMuted;
   event.currentTarget.textContent = outgoingMuted ? "Unmute" : "Mute";
@@ -611,9 +701,15 @@ document.getElementById("chat-form").addEventListener("submit", (event) => {
   }, 450);
 });
 
+leaveDialog.addEventListener("close", () => {
+  if (leaveDialog.returnValue === "confirm") confirmLeaveRoom();
+  leaveDialog.returnValue = "";
+});
+
 bindClosedByFallback(cameraDialog);
 bindClosedByFallback(broadcastDialog);
 bindClosedByFallback(settingsDialog);
+bindClosedByFallback(leaveDialog);
 
 const layoutStatus = document.getElementById("layout-status");
 const splitInfo = document.getElementById("split-info");
@@ -689,6 +785,65 @@ bindSplitter(splitChat, (clientX) => {
   const mainBox = main.getBoundingClientRect();
   setChatWidth(mainBox.right - 10 - clientX);
 }, "Chat section resized");
+
+function bindPipDrag(feed) {
+  const handle = feed.querySelector(".feed-screen");
+  let offsetX = 0;
+  let offsetY = 0;
+
+  function currentOffset() {
+    const stage = videoStageBox();
+    const box = feed.getBoundingClientRect();
+    return { left: box.left - stage.left, top: box.top - stage.top };
+  }
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !feed.classList.contains("is-pip") || isFeedExtended(feed)) return;
+    const box = feed.getBoundingClientRect();
+    offsetX = event.clientX - box.left;
+    offsetY = event.clientY - box.top;
+    handle.setPointerCapture(event.pointerId);
+  });
+
+  handle.addEventListener("pointermove", (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    handle.classList.add("is-dragging");
+    const stage = videoStageBox();
+    movePip(feed, event.clientX - stage.left - offsetX, event.clientY - stage.top - offsetY);
+  });
+
+  handle.addEventListener("lostpointercapture", () => {
+    handle.classList.remove("is-dragging");
+    if (feed.classList.contains("is-pip")) {
+      announceLayout(feed.querySelector(".video-label").textContent + " moved");
+    }
+  });
+
+  handle.addEventListener("keydown", (event) => {
+    if (!feed.classList.contains("is-pip") || isFeedExtended(feed)) return;
+    const step = 16;
+    const keys = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step]
+    };
+    const delta = keys[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const current = currentOffset();
+    movePip(feed, current.left + delta[0], current.top + delta[1]);
+    announceLayout(feed.querySelector(".video-label").textContent + " moved");
+  });
+}
+
+bindPipDrag(document.getElementById("feed-out-broadcast"));
+bindPipDrag(document.getElementById("feed-out-camera"));
+
+new ResizeObserver(() => {
+  applyPipPosition(document.getElementById("feed-out-broadcast"));
+  applyPipPosition(document.getElementById("feed-out-camera"));
+}).observe(document.getElementById("video-stage"));
 
 renderUsers();
 renderSettings();

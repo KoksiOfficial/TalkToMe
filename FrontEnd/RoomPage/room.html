@@ -22,8 +22,11 @@
       --accent-text: #031018;
       --danger: #ff4d4f;
       --ok: #3ddc84;
+      --submit: #4AFF32;
+      --cancel: #FF2828;
+      --btn-background: #191919;
       --chip: #e8eef6;
-      --radius: 8px;
+      --radius: 3px;
       --font: "Segoe UI", system-ui, sans-serif;
       --header: 56px;
       --info: 392px;
@@ -100,10 +103,10 @@
       justify-self: end;
       min-height: 36px;
       padding: 6px 16px;
-      border: 1px solid var(--accent);
+      border: 1px solid var(--cancel);
       border-radius: var(--radius);
-      background: var(--danger);
-      color: var(--text);
+      background: var(--btn-background);
+      color: var(--cancel);
       font-weight: 700;
       cursor: pointer;
     }
@@ -266,6 +269,15 @@
       box-shadow: inset 3px 0 0 var(--accent);
     }
 
+    .user-row.is-you {
+      background: rgb(70, 67, 67);
+      cursor: default;
+    }
+
+    .user-row.is-you .user-name {
+      color: #9fd0ff;
+    }
+
     .user-name {
       overflow: hidden;
       font-weight: 700;
@@ -283,13 +295,13 @@
     .icon-btn {
       display: grid;
       place-items: center;
-      width: 28px;
-      height: 28px;
       padding: 0;
       border-radius: 4px;
     }
 
     .icon-slot {
+      width: 28px;
+      height: 28px;
       background: var(--chip);
       color: #1a2430;
     }
@@ -313,13 +325,22 @@
     .icon-slot svg,
     .icon-btn svg,
     .attach-btn svg {
-      width: 16px;
-      height: 16px;
       fill: none;
       stroke: currentColor;
       stroke-width: 1.8;
       stroke-linecap: square;
       stroke-linejoin: miter;
+    }
+
+    .icon-slot svg,
+    .attach-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
     }
 
     .user-info {
@@ -339,6 +360,8 @@
     }
 
     .icon-btn {
+      width: 40px;
+      height: 40px;
       border: 2px solid var(--line);
       background: var(--field);
       color: var(--text);
@@ -463,9 +486,29 @@
       display: grid;
       flex: 1;
       place-items: center;
+      width: 100%;
+      padding: 0;
+      border: 0;
       color: var(--muted);
       background:
         radial-gradient(circle at 50% 40%, #122033 0%, #000 70%);
+      font: inherit;
+    }
+
+    .feed.is-pip .feed-screen {
+      cursor: grab;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .feed.is-pip .feed-screen.is-dragging {
+      cursor: grabbing;
+    }
+
+    .feed.is-pip.is-moved {
+      right: auto;
+      bottom: auto;
     }
 
     .video-controls {
@@ -680,6 +723,12 @@
       border-radius: var(--radius);
     }
 
+    .leave-copy {
+      margin: 0 0 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
     dialog h1,
     .settings h1 {
       margin: 0 0 16px;
@@ -735,18 +784,18 @@
     dialog button {
       min-height: 40px;
       padding: 8px 10px;
-      border: 1px solid var(--accent);
+      border: 1px solid var(--submit);
       border-radius: 6px;
-      background: var(--accent);
-      color: var(--accent-text);
+      background: var(--btn-background);
+      color: var(--submit);
       font-weight: 700;
       cursor: pointer;
     }
 
     dialog button[value="cancel"] {
-      background: var(--row);
-      border-color: var(--line);
-      color: var(--text);
+      background: var(--btn-background);
+      border-color: var(--cancel);
+      color: var(--cancel);
     }
 
     #settings-dialog {
@@ -781,6 +830,7 @@
       color: var(--text);
       text-align: left;
       cursor: pointer;
+      font-weight: normal;
     }
 
     .settings-list button:hover,
@@ -904,10 +954,9 @@
           </article>
           <article class="feed" id="feed-out-broadcast" hidden>
             <div class="video-label">You · broadcast</div>
-            <div class="feed-screen">Outgoing broadcast</div>
+            <button type="button" class="feed-screen" id="out-broadcast-screen" disabled>Outgoing broadcast</button>
             <div class="video-controls">
               <button type="button" class="video-btn" id="out-broadcast-volume">Unmute</button>
-              <button type="button" class="leave-btn" id="leave-out-broadcast">Leave</button>
               <button type="button" class="video-btn extend-btn" data-extend="feed-out-broadcast">Extend</button>
             </div>
           </article>
@@ -915,12 +964,13 @@
             <div class="video-label" id="in-camera-label">Incoming camera</div>
             <div class="feed-screen">Incoming camera</div>
             <div class="video-controls">
+              <button type="button" class="leave-btn" id="leave-in-camera">Leave</button>
               <button type="button" class="video-btn extend-btn" data-extend="feed-in-camera">Extend</button>
             </div>
           </article>
           <article class="feed" id="feed-out-camera" hidden>
             <div class="video-label">You · camera</div>
-            <div class="feed-screen">Outgoing camera</div>
+            <button type="button" class="feed-screen" id="out-camera-screen" disabled>Outgoing camera</button>
             <div class="video-controls">
               <button type="button" class="video-btn extend-btn" data-extend="feed-out-camera">Extend</button>
             </div>
@@ -965,9 +1015,9 @@
   <span class="menu-anchor" id="menu-anchor"></span>
   <div id="user-menu" popover="auto">
     <div focusgroup="menu nomemory" aria-label="User actions">
-      <button type="button" id="user-menu-action">Mute</button>
       <button type="button" id="user-menu-broadcast" hidden>Watch Broadcast</button>
       <button type="button" id="user-menu-camera" hidden>Watch Camera</button>
+      <button type="button" id="user-menu-action">Mute</button>
     </div>
   </div>
 
@@ -996,7 +1046,7 @@
         <option selected>User</option>
         <option>Environment</option>
       </select>
-      <div class="dialog-actions">
+      <div class="dialog-actions" role="toolbar" focusgroup="toolbar wrap nomemory" aria-label="Camera actions">
         <button type="submit" value="cancel">Cancel</button>
         <button type="submit" value="confirm" autofocus>Turn on</button>
       </div>
@@ -1024,9 +1074,20 @@
         <option>1440p</option>
         <option>2160p</option>
       </select>
-      <div class="dialog-actions">
+      <div class="dialog-actions" role="toolbar" focusgroup="toolbar wrap nomemory" aria-label="Broadcast actions">
         <button type="submit" value="cancel">Cancel</button>
         <button type="submit" value="confirm" autofocus>Start</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="leave-dialog" closedby="any" aria-labelledby="leave-title">
+    <form method="dialog" id="leave-form">
+      <h1 id="leave-title">Leave the room?</h1>
+      <p class="leave-copy">You will return to the room list.</p>
+      <div class="dialog-actions" role="toolbar" focusgroup="toolbar wrap nomemory" aria-label="Leave actions">
+        <button type="submit" value="cancel" autofocus>Cancel</button>
+        <button type="submit" value="confirm">Leave</button>
       </div>
     </form>
   </dialog>

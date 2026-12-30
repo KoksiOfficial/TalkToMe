@@ -1,4 +1,5 @@
-import { backgrounds, settingsOptions, state, you } from "./data.js";
+import { settingsOptions, state, you } from "./data.js";
+import { changeBackground } from "./chat.js";
 import { renderUsers } from "./users.js";
 import { refreshVideo } from "./video.js";
 
@@ -94,11 +95,6 @@ function stopBroadcast() {
 function requestBroadcast() {
   if (you().broadcasting) stopBroadcast();
   else broadcastDialog.showModal();
-}
-
-function changeBackground() {
-  state.backgroundIndex = (state.backgroundIndex + 1) % backgrounds.length;
-  document.body.style.background = backgrounds[state.backgroundIndex];
 }
 
 export function leaveRoom() {

@@ -33,15 +33,12 @@ export const settingsOptions = [
   "Leave the room"
 ];
 
-export const backgrounds = ["#000000", "#05070b", "#071018"];
-
 export const state = {
   selectedUserId: "mira",
   menuUserId: null,
   watchingUserId: null,
   watchingKind: null,
   settingsIndex: 0,
-  backgroundIndex: 0,
   outgoingMuted: true,
   pipPositions: {
     "feed-out-broadcast": null,

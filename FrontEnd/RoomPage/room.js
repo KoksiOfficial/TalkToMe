@@ -10,7 +10,7 @@ import {
   settingsDialog,
   visibleSettings
 } from "./dialogs.js";
-import { bindChat } from "./chat.js";
+import { bindChat, restoreChatBackground } from "./chat.js";
 import { bindLayout } from "./layout.js";
 
 bindUsers();
@@ -55,3 +55,4 @@ renderSettings();
 refreshVideo();
 setInfoTab("users");
 syncExtendButtons();
+restoreChatBackground();

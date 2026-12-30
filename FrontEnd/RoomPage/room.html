@@ -562,6 +562,9 @@
       flex-direction: column;
       gap: 8px;
       padding: 12px 14px;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: cover;
     }
 
     .message {
@@ -1012,6 +1015,8 @@
   </div>
 
   <div class="visually-hidden" id="layout-status" aria-live="polite"></div>
+  <label class="visually-hidden" for="background-input">Chat background image</label>
+  <input id="background-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,.jpg,.jpeg,.png,.webp,.gif,.avif">
   <span class="menu-anchor" id="menu-anchor"></span>
   <div id="user-menu" popover="auto">
     <div focusgroup="menu nomemory" aria-label="User actions">
